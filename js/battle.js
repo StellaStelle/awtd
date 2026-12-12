@@ -8,7 +8,7 @@ class Battle {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.level = level; this.hooks = hooks;
     this.team = teamIds; this.cash = level.startCash; this.baseHp = level.baseHp; this.maxBaseHp = level.baseHp;
     this.units = []; this.enemies = []; this.proj = []; this.fx = []; this.texts = []; this.timers = [];
-    this.wave = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
+    this.wave = 0; this.waveT = 0; this.awarded = 0; this.earned = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
     this.shake = 0; this.flash = 0; this.placing = null; this.mouse = { x: 0, y: 0 }; this.selected = null; this.auto = false;
     // chemin
     this.pts = level.path.map((p) => ({ x: p[0], y: p[1] })); this.segs = []; this.total = 0;
@@ -69,11 +69,12 @@ class Battle {
     else if (u.id === 'gohan' && this.has(u, 'kamehameha')) { this.freeze = true; this.hooks.cinematic('kame', u, () => this.runKame(u)); }
   }
   /* ---- vagues ---- */
-  startWave() {
-    if (this.waveActive || this.over || this.wave >= this.waveCount()) return;
-    const w = this.waveDef(this.wave); this.spawnQ = [];
-    let t = 0.2; for (const g of w) for (let i = 0; i < g.n; i++) { this.spawnQ.push({ at: t, g }); t += g.gap; }
-    this.spawnT = 0; this.waveActive = true; this.wave++; this.hooks.change();
+  canSkip() { return this.waveActive && this.waveT >= SKIP_AFTER && this.wave < this.waveCount() && !this.over; }
+  startWave() { // lance la vague suivante ; pendant une vague en cours, possible seulement après SKIP_AFTER secondes
+    if (this.over || this.wave >= this.waveCount() || (this.waveActive && !this.canSkip())) return;
+    const w = this.waveDef(this.wave), base = this.waveActive ? this.spawnT : 0; if (!this.waveActive) this.spawnT = 0;
+    let t = base + 0.2; for (const g of w) for (let i = 0; i < g.n; i++) { this.spawnQ.push({ at: t, g }); t += g.gap; }
+    this.waveT = 0; this.waveActive = true; this.wave++; this.hooks.change();
   }
   waveCount() { return this.level.infinite ? Infinity : this.level.waves.length; }
   waveDef(i) { // i = index (0-based) ; mode infini : vagues générées
@@ -121,7 +122,7 @@ class Battle {
     this.shake = Math.max(0, this.shake - rdt * 2); this.flash = Math.max(0, this.flash - rdt * 1.5);
     for (let i = this.timers.length - 1; i >= 0; i--) { const tm = this.timers[i]; tm.t -= rdt; if (tm.t <= 0) { this.timers.splice(i, 1); tm.f(); } }
     if (this.freeze) return;
-    this.t += dt;
+    this.t += dt; if (this.waveActive) this.waveT += dt;
     // spawn
     if (this.spawnQ.length) { this.spawnT += dt; while (this.spawnQ.length && this.spawnQ[0].at <= this.spawnT) this.spawn(this.spawnQ.shift().g); }
     // ennemis
@@ -140,7 +141,9 @@ class Battle {
     for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
-      this.waveActive = false; const bonus = 60 + this.wave * 15; this.cash += bonus; this.float(W / 2, 110, `Vague ${this.wave} terminée  +${bonus}$`, '#9dff9d');
+      this.waveActive = false;
+      if (this.level.infinite) { const due = Math.floor(this.wave / 15) - this.awarded; if (due > 0) { this.awarded += due; this.earned += due * 100; this.hooks.reward(due * 100); this.float(W / 2, 150, `🎁 +${due * 100} 💎 (vague ${Math.floor(this.wave / 15) * 15})`, '#7fe9ff'); } }
+      const bonus = 60 + this.wave * 15; this.cash += bonus; this.float(W / 2, 110, `Vague ${this.wave} terminée  +${bonus}$`, '#9dff9d');
       if (this.wave >= this.waveCount()) { this.over = true; setTimeout(() => this.hooks.end(true), 900); }
       else if (this.auto) this.timers.push({ t: 2, f: () => this.startWave() });
       this.hooks.change();

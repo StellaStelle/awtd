@@ -130,3 +130,6 @@ const INFINITE_LEVEL = {
   id: 'infinite', name: 'Mode Infini', infinite: true, available: true, startCash: 500, baseHp: 20,
   path: CHAPTERS[0].levels[0].path, waves: [],
 };
+
+const SKIP_AFTER = 30; // secondes avant de pouvoir lancer la vague suivante sans attendre la fin de la vague en cours
+const INFINITE_GEMS_EVERY = 15, INFINITE_GEMS = 100;

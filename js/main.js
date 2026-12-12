@@ -27,7 +27,7 @@ function renderStory() {
     box.appendChild(el);
   }
   const inf = document.createElement('div'); inf.className = 'chapter panel infinite';
-  inf.innerHTML = `<h3>♾ Mode Infini<span class="rew">Vagues sans fin – record : vague ${Save.data.bestInfinite || 0}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
+  inf.innerHTML = `<h3>♾ Mode Infini<span class="rew">+${INFINITE_GEMS} 💎 toutes les ${INFINITE_GEMS_EVERY} vagues – record : vague ${Save.data.bestInfinite || 0}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
   inf.querySelector('.level').onclick = () => startLevel(INFINITE_LEVEL); box.appendChild(inf);
 }
 function startLevel(level) {
@@ -88,7 +88,7 @@ function renderOptions() {
 /* ---- COMBAT : init & HUD ---- */
 function initBattle(level) {
   cancelAnimationFrame(raf); paused = false; $('endBox').classList.add('hidden');
-  battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle });
+  battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle, reward: (n) => { Save.data.gems += n; Save.save(); toast('+' + n + ' 💎'); } });
   $('hWaves').textContent = level.infinite ? '∞' : level.waves.length;
   const bar = $('hudTeam'); bar.innerHTML = '';
   battle.team.forEach((id) => { const c = CHARACTERS[id], el = document.createElement('div'); el.className = 'tm'; el.dataset.id = id; el.style.setProperty('--rc', RARITY[c.rarity].color);
@@ -99,16 +99,23 @@ function initBattle(level) {
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   if (!paused) battle.update(dt); battle.draw();
-  panelT += dt; if (panelT > 0.3) { panelT = 0; if (battle.selected) renderUnitPanel(); }
+  panelT += dt; if (panelT > 0.25) { panelT = 0; refreshWaveBtn(); if (battle.selected) renderUnitPanel(); }
   raf = requestAnimationFrame(loop);
 }
 function refreshHud() {
   const b = battle; if (!b) return;
   $('hWave').textContent = b.wave; $('hCash').textContent = Math.floor(b.cash); $('hHp').textContent = b.baseHp;
-  $('bWave').disabled = b.waveActive || b.over || b.wave >= b.waveCount(); $('bWave').textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante';
+  refreshWaveBtn();
   $('bAuto').textContent = 'Auto : ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
   document.querySelectorAll('.tm').forEach((el) => { const c = CHARACTERS[el.dataset.id]; el.classList.toggle('sel', b.placing === el.dataset.id); el.classList.toggle('poor', b.cash < c.cost); });
   if (b.selected) renderUnitPanel(); else $('unitPanel').classList.add('hidden');
+}
+function refreshWaveBtn() {
+  const b = battle, bt = $('bWave'); if (!b) return; const last = b.wave >= b.waveCount();
+  if (b.over || last) { bt.disabled = true; bt.textContent = last ? 'Dernière vague' : '▶ Vague suivante'; }
+  else if (!b.waveActive) { bt.disabled = false; bt.textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante'; }
+  else if (b.canSkip()) { bt.disabled = false; bt.textContent = '⏭ Passer la vague'; }
+  else { bt.disabled = true; bt.textContent = '⏭ Skip dans ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'; }
 }
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
@@ -133,7 +140,7 @@ function endBattle(win) {
   const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
   if (lv.infinite) {
     const reached = Math.max(0, battle.wave - (battle.waveActive ? 1 : 0)), rec = reached > (d.bestInfinite || 0); if (rec) d.bestInfinite = reached; Save.save();
-    box.className = 'lose'; box.innerHTML = `<h1>FIN DU RUN</h1><p style="font-size:28px">Vagues terminées : <b>${reached}</b>${rec ? ' 🏆 Nouveau record !' : ` (record : ${d.bestInfinite})`}</p><button class="big" id="endBack">Retour</button>`;
+    box.className = 'lose'; box.innerHTML = `<h1>FIN DU RUN</h1><p style="font-size:28px">Vagues terminées : <b>${reached}</b><br>Gemmes gagnées : <b>+${battle.earned} 💎</b><br>${rec ? ' 🏆 Nouveau record !' : ` (record : ${d.bestInfinite})`}</p><button class="big" id="endBack">Retour</button>`;
     $('endBack').onclick = () => { cancelAnimationFrame(raf); battle = null; show('story'); }; return;
   }
   if (win) {
