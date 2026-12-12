@@ -2,7 +2,7 @@
 const Save = {
   key: 'awtd_save_v1',
   data: null,
-  defaults() { return { gems: 1000, owned: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
+  defaults() { return { gems: 1000, owned: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, bestInfinite: 0, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
   load() {
     try { this.data = Object.assign(this.defaults(), JSON.parse(localStorage.getItem(this.key) || '{}')); } catch (e) { this.data = this.defaults(); }
     this.data.opts = Object.assign(this.defaults().opts, this.data.opts);

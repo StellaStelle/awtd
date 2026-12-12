@@ -26,6 +26,9 @@ function renderStory() {
     });
     box.appendChild(el);
   }
+  const inf = document.createElement('div'); inf.className = 'chapter panel infinite';
+  inf.innerHTML = `<h3>♾ Mode Infini<span class="rew">Vagues sans fin – record : vague ${Save.data.bestInfinite || 0}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
+  inf.querySelector('.level').onclick = () => startLevel(INFINITE_LEVEL); box.appendChild(inf);
 }
 function startLevel(level) {
   if (!Save.data.team.length) { toast('Compose une équipe dans « Team » d\'abord !'); return; }
@@ -86,7 +89,7 @@ function renderOptions() {
 function initBattle(level) {
   cancelAnimationFrame(raf); paused = false; $('endBox').classList.add('hidden');
   battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle });
-  $('hWaves').textContent = level.waves.length;
+  $('hWaves').textContent = level.infinite ? '∞' : level.waves.length;
   const bar = $('hudTeam'); bar.innerHTML = '';
   battle.team.forEach((id) => { const c = CHARACTERS[id], el = document.createElement('div'); el.className = 'tm'; el.dataset.id = id; el.style.setProperty('--rc', RARITY[c.rarity].color);
     el.innerHTML = `<div class="pic" style="background-image:url('${c.portrait}')"></div><div>${c.name}</div><div class="cost">💰 ${c.cost}</div>`;
@@ -102,7 +105,7 @@ function loop(now) {
 function refreshHud() {
   const b = battle; if (!b) return;
   $('hWave').textContent = b.wave; $('hCash').textContent = Math.floor(b.cash); $('hHp').textContent = b.baseHp;
-  $('bWave').disabled = b.waveActive || b.over || b.wave >= b.level.waves.length; $('bWave').textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante';
+  $('bWave').disabled = b.waveActive || b.over || b.wave >= b.waveCount(); $('bWave').textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante';
   $('bAuto').textContent = 'Auto : ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
   document.querySelectorAll('.tm').forEach((el) => { const c = CHARACTERS[el.dataset.id]; el.classList.toggle('sel', b.placing === el.dataset.id); el.classList.toggle('poor', b.cash < c.cost); });
   if (b.selected) renderUnitPanel(); else $('unitPanel').classList.add('hidden');
@@ -128,6 +131,11 @@ function renderUnitPanel() {
 }
 function endBattle(win) {
   const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
+  if (lv.infinite) {
+    const reached = Math.max(0, battle.wave - (battle.waveActive ? 1 : 0)), rec = reached > (d.bestInfinite || 0); if (rec) d.bestInfinite = reached; Save.save();
+    box.className = 'lose'; box.innerHTML = `<h1>FIN DU RUN</h1><p style="font-size:28px">Vagues terminées : <b>${reached}</b>${rec ? ' 🏆 Nouveau record !' : ` (record : ${d.bestInfinite})`}</p><button class="big" id="endBack">Retour</button>`;
+    $('endBack').onclick = () => { cancelAnimationFrame(raf); battle = null; show('story'); }; return;
+  }
   if (win) {
     Audio_.sfx('win');
     if (!d.cleared[lv.id] || d.opts.repeatRewards) gems += LEVEL_GEMS; d.cleared[lv.id] = true;
@@ -152,12 +160,11 @@ function playCinematic(kind, unit, done) {
     later(() => { el.innerHTML = '<img class="gif"><div class="tip">clic : passer</div>'; const im = el.querySelector('img'); let i = 0; const tick = () => { im.src = EXPLOSION_FRAMES[i % EXPLOSION_FRAMES.length]; i++; };
       tick(); const iv = setInterval(tick, 70); timers.push(iv); Audio_.sfx('beam'); later(() => { clearInterval(iv); end(); }, 70 * 27 * 1.25); }, 1500);
   } else if (kind === 'kame') {
-    intro(SPRITES.gohan.kame[3], 'KAMEHAMEHA', '#4fb4ff', 'kame');
-    later(() => { // utilise assets/fx/kamehameha.mp4 s'il existe, sinon animation de secours
-      const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Save.data.opts.sfx;
-      let ok = false; v.onplaying = () => { ok = true; }; v.onended = end;
-      v.onerror = () => { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1900); };
-      el.innerHTML = ''; el.appendChild(v); v.play().catch(() => {}); later(() => { if (!ok && !finished) { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1700); } }, 1200); }, 1500);
+    const fallback = () => { if (finished) return; intro(SPRITES.gohan.kame[3], 'KAMEHAMEHA', '#4fb4ff', 'kame'); later(() => { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1800); }, 1500); };
+    const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Math.min(1, Save.data.opts.sfx * Save.data.opts.master * 1.2);
+    let ok = false; v.onplaying = () => { ok = true; }; v.onended = end; v.onerror = fallback;
+    el.innerHTML = '<div class="tip">clic : passer</div>'; el.prepend(v); v.play().catch(() => { v.muted = true; v.play().catch(fallback); });
+    later(() => { if (!ok) fallback(); }, 2500);
   } else if (kind === 'trunks') {
     el.style.setProperty('--c', '#ffe45e'); const A = SPRITES.trunks.aura; let i = 0;
     el.innerHTML = `<div class="bg" style="background:radial-gradient(circle,#3a3a10,#050010)"></div><div class="rays"></div><img id="tg" style="position:absolute;height:55vh;image-rendering:pixelated;left:calc(50% - 22vh)" src="${A[0]}"><div class="cname" style="font-size:clamp(44px,8vw,110px)">TRUNKS ARRIVE !</div>`;

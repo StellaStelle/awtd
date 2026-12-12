@@ -127,7 +127,8 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 @keyframes spin { to { transform:rotate(360deg); } }
 #cine img.gif { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 #cine .tip { position:absolute; bottom:10px; right:16px; color:#fff8; font-size:14px; }
-#cine video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+#cine video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+.infinite h3 { color:#ff9bd0; } .level.inf { width:260px; border-color:#ff9bd0; background:linear-gradient(160deg,#7a2a68,#3b1e70); } .level.inf b { font-size:48px; }
 #cine .kglow { position:absolute; inset:0; background:radial-gradient(circle at 50% 55%,#fff 0,#7be0ff 12%,#1f5fff 35%,#02061f 75%); animation:kg 1.8s forwards; }
 @keyframes kg { 0%{transform:scale(.2);opacity:0} 40%{opacity:1} 100%{transform:scale(2.4);opacity:.9} }
 #toast { position:fixed; left:50%; top:20px; transform:translateX(-50%); background:#000c; border:2px solid var(--gold); padding:10px 22px; border-radius:12px; z-index:200; font-size:20px; }

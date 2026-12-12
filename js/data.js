@@ -69,7 +69,7 @@ const CHARACTERS = {
       [
         { name: 'Entraînement', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
         { name: 'Aura dorée', desc: '+25% dégâts, +15 portée.', cost: 250, mods: { dmg: 1.25, range: 15 } },
-        { name: 'Masenko', desc: 'Nouvelle attaque : Masenko (laser jaune explosif en AoE).', cost: 550, mods: { dmg: 1.2 }, unlock: 'masenko' },
+        { name: 'Masenko', desc: 'Masenko : laser jaune en ligne qui remplace les kikohas, +90 portée.', cost: 550, mods: { dmg: 1.2 }, unlock: 'masenko' },
         { name: 'Ki surchargé', desc: '+40% dégâts, +20% vitesse.', cost: 850, mods: { dmg: 1.4, cd: 0.8 } },
         { name: 'Kamehameha', desc: 'Compétence active : Kamehameha à une main (ligne énorme, 200% dégâts).', cost: 1400, mods: { dmg: 1.3 }, unlock: 'kamehameha' },
         { name: 'Pleine puissance', desc: '+60% dégâts, Kamehameha recharge plus vite.', cost: 2300, mods: { dmg: 1.6 }, unlock: 'kame2' },
@@ -80,7 +80,7 @@ const CHARACTERS = {
         { name: 'Trunks arrive !', desc: 'Trunks rejoint Gohan : kikohas à deux. Passif : un stun est retiré mais -50% dégâts pendant sa durée.', cost: 650, mods: { dmg: 1.2 }, unlock: 'trunks' },
         { name: 'Coordination', desc: '+40% dégâts.', cost: 950, mods: { dmg: 1.4 } },
         { name: 'Fusion des tirs', desc: '+30% dégâts, +20% vitesse.', cost: 1500, mods: { dmg: 1.3, cd: 0.8 } },
-        { name: 'Double Masenko', desc: 'Gohan & Trunks lancent un double Masenko en plus grosse AoE.', cost: 2500, mods: { dmg: 1.5 }, unlock: 'doubleMasenko' },
+        { name: 'Double Masenko', desc: 'Gohan & Trunks lancent un double Masenko en ligne, plus large et plus puissant.', cost: 2500, mods: { dmg: 1.5 }, unlock: 'doubleMasenko' },
       ],
     ],
   },
@@ -124,3 +124,9 @@ const CHAPTERS = [
   },
 ];
 const LEVEL_GEMS = 100, CHAPTER_GEMS = 500;
+
+/* Mode infini : vagues générées sans fin (voir Battle.waveDef) */
+const INFINITE_LEVEL = {
+  id: 'infinite', name: 'Mode Infini', infinite: true, available: true, startCash: 500, baseHp: 20,
+  path: CHAPTERS[0].levels[0].path, waves: [],
+};

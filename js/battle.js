@@ -36,6 +36,7 @@ class Battle {
   stats(u) {
     const c = CHARACTERS[u.id]; const s = { dmg: c.base.dmg, range: c.base.range, cd: c.base.cd };
     for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) { const m = c.paths[p][i].mods; if (m.dmg) s.dmg *= m.dmg; if (m.range) s.range += m.range; if (m.cd) s.cd *= m.cd; }
+    if (this.has(u, 'masenko')) s.range += 90;
     if (u.buff > 0) s.dmg *= 1.25; if (u.weak > 0) s.dmg *= 0.6; if (u.half > 0) s.dmg *= 0.5;
     return s;
   }
@@ -69,13 +70,22 @@ class Battle {
   }
   /* ---- vagues ---- */
   startWave() {
-    if (this.waveActive || this.over || this.wave >= this.level.waves.length) return;
-    const w = this.level.waves[this.wave]; this.spawnQ = [];
+    if (this.waveActive || this.over || this.wave >= this.waveCount()) return;
+    const w = this.waveDef(this.wave); this.spawnQ = [];
     let t = 0.2; for (const g of w) for (let i = 0; i < g.n; i++) { this.spawnQ.push({ at: t, g }); t += g.gap; }
     this.spawnT = 0; this.waveActive = true; this.wave++; this.hooks.change();
   }
+  waveCount() { return this.level.infinite ? Infinity : this.level.waves.length; }
+  waveDef(i) { // i = index (0-based) ; mode infini : vagues générées
+    if (!this.level.infinite) return this.level.waves[i];
+    const n = i + 1, w = [{ t: 'normal', n: 5 + Math.floor(n * 1.6), gap: Math.max(0.35, 1.1 - n * 0.02) }];
+    if (n >= 3 && n % 2 === 1) w.push({ t: 'haste', n: 4 + Math.floor(n * 0.9), gap: Math.max(0.3, 0.8 - n * 0.015) });
+    if (n >= 4) w.push({ t: 'powerful', n: 2 + Math.floor(n / 2), gap: 1.3, p: Math.min(8, 1 + Math.floor((n - 4) / 3)) });
+    if (n % 10 === 0) w.push({ t: 'boss', n: 1 + Math.floor(n / 30), gap: 3, hpMul: 1 + n / 8 });
+    return w;
+  }
   spawn(g) {
-    const T = ENEMY_TYPES[g.t], k = 1 + (this.wave - 1) * 0.12;
+    const T = ENEMY_TYPES[g.t], k = this.level.infinite ? 1 + (this.wave - 1) * 0.2 + Math.pow(this.wave, 1.5) * 0.02 : 1 + (this.wave - 1) * 0.12;
     this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1), max: T.hp * k * (g.hpMul || 1), p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
   }
   enemySpeed(e) {
@@ -131,7 +141,7 @@ class Battle {
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
       this.waveActive = false; const bonus = 60 + this.wave * 15; this.cash += bonus; this.float(W / 2, 110, `Vague ${this.wave} terminée  +${bonus}$`, '#9dff9d');
-      if (this.wave >= this.level.waves.length) { this.over = true; setTimeout(() => this.hooks.end(true), 900); }
+      if (this.wave >= this.waveCount()) { this.over = true; setTimeout(() => this.hooks.end(true), 900); }
       else if (this.auto) this.timers.push({ t: 2, f: () => this.startWave() });
       this.hooks.change();
     }
@@ -162,16 +172,29 @@ class Battle {
           this.proj.push({ k: 'potion', x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
       }
     } else if (u.id === 'gohan') {
+      const mas = this.has(u, 'masenko'), dbl = this.has(u, 'doubleMasenko');
       const tg = this.eligible(u, s.range)[0];
-      if (u.barrage) { u.barrage.t -= dt; if (u.barrage.t <= 0 && u.barrage.left > 0) { u.barrage.t = 0.09; u.barrage.left--; const sx = u.x + u.face * 14 + (u.tr && u.barrage.left % 2 ? u.face * -30 : 0), ty = u.barrage.tg; this.proj.push({ k: 'kiki', x: sx, y: u.y - 26, tx: ty.x + rnd(-6, 6), ty: ty.y + rnd(-6, 6), speed: 520, dmg: u.barrage.each, cyan: u.tr }); Audio_.sfx('kiki'); } }
-      if (tg && u.t.a <= 0 && !u.barrage) { face(tg); u.t.a = s.cd; const balls = u.tr ? 10 : 5; u.barrage = { left: balls, t: 0, tg, each: (s.dmg * (u.tr ? 1.25 : 1)) / balls }; u.anim = { n: u.tr ? 'pairkiki' : 'kiki', t: 0, d: 0.1 * balls + 0.2 }; }
-      if (u.barrage && u.barrage.left <= 0) u.barrage = null;
-      if (this.has(u, 'masenko') && u.t.b <= 0) {
-        const tg2 = this.eligible(u, s.range + 120)[0];
-        if (tg2) { face(tg2); const dbl = this.has(u, 'doubleMasenko'); u.t.b = dbl ? 6.5 : 6; u.anim = { n: dbl ? 'pairmas' : 'mas', t: 0, d: 0.7 }; Audio_.sfx('beam');
-          this.proj.push({ k: 'masenko', x: u.x + u.face * 20, y: u.y - 28, tx: tg2.x, ty: tg2.y, speed: 760, dmg: s.dmg * (dbl ? 7 : 3), r: dbl ? 175 : 100, dbl, from: u }); }
+      if (!mas) { // kikohas (remplacés par le Masenko dès qu'il est débloqué)
+        if (u.barrage) { u.barrage.t -= dt; if (u.barrage.t <= 0 && u.barrage.left > 0) { u.barrage.t = 0.09; u.barrage.left--; const sx = u.x + u.face * 14 + (u.tr && u.barrage.left % 2 ? u.face * -30 : 0), ty = u.barrage.tg; this.proj.push({ k: 'kiki', x: sx, y: u.y - 26, tx: ty.x + rnd(-6, 6), ty: ty.y + rnd(-6, 6), speed: 520, dmg: u.barrage.each, cyan: u.tr }); Audio_.sfx('kiki'); } }
+        if (tg && u.t.a <= 0 && !u.barrage) { face(tg); u.t.a = s.cd; const balls = u.tr ? 10 : 5; u.barrage = { left: balls, t: 0, tg, each: (s.dmg * (u.tr ? 1.25 : 1)) / balls }; u.anim = { n: u.tr ? 'pairkiki' : 'kiki', t: 0, d: 0.1 * balls + 0.2 }; }
+        if (u.barrage && u.barrage.left <= 0) u.barrage = null;
+      } else if (tg && u.t.a <= 0) { // Masenko : laser en ligne, plus de portée
+        face(tg); u.t.a = s.cd * 1.7; u.anim = { n: 'mas', t: 0, d: 0.7 }; this.fireBeam(u, tg, { len: s.range + 80, w: 46, dmg: s.dmg * 1.8, delay: 0.35 });
+      }
+      if (dbl && u.t.b <= 0) { // double Masenko (chemin Trunks) : ligne plus large
+        const tg2 = this.eligible(u, s.range + 60)[0];
+        if (tg2) { face(tg2); u.t.b = 6.5; u.anim = { n: 'pairmas', t: 0, d: 0.8 }; this.fireBeam(u, tg2, { len: s.range + 160, w: 90, dmg: s.dmg * 3.5, delay: 0.4, dbl: true }); }
       }
     }
+  }
+  fireBeam(u, tg, o) {
+    const sx = u.x + u.face * 18, sy = u.y - 28, dx = tg.x - sx, dy = (tg.y - 6) - sy, l = Math.hypot(dx, dy) || 1, nx = dx / l, ny = dy / l;
+    Audio_.sfx('beam');
+    this.timers.push({ t: o.delay, f: () => {
+      if (!this.units.includes(u) || u.stun > 0) return;
+      for (const e of this.enemies) { if (e.hp <= 0 || e.p > this.ups(u)) continue; const px = e.x - sx, py = e.y - sy, t = px * nx + py * ny, perp = Math.abs(px * ny - py * nx); if (t > -10 && t < o.len && perp < o.w / 2 + ENEMY_TYPES[e.type].size * 0.6) this.damage(e, o.dmg, '#fff27a'); }
+      this.fx.push({ k: 'beam', x: sx, y: sy, ang: Math.atan2(ny, nx), len: o.len, w: o.w, t: 0, d: 0.5, dbl: !!o.dbl }); this.shake = Math.max(this.shake, o.dbl ? 0.3 : 0.12);
+    } });
   }
   updateAqua(u, dt) {
     const a = u.aq; a.t -= dt; a.anim = Math.max(0, a.anim - dt); if (a.t > 0) return;
