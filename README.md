@@ -21,3 +21,6 @@ Dépose ta vidéo dans `assets/fx/kamehameha.mp4` : elle sera jouée automatique
 
 ## Crédits sprites
 Megumin par OXO · Mirai Gohan par Que · Trunks/Gohan : sheets fournies par l'auteur du projet.
+
+## Mobile
+Jouable sur téléphone (mode **paysage** pour les combats) : touche une carte de ton équipe puis le terrain (l'aperçu est décalé au-dessus du doigt, glisse pour ajuster et relâche pour poser). Bouton ⛶ pour le plein écran.

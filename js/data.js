@@ -13,13 +13,13 @@ const SPRITES = {
     down: [A('gohan/down')], aura: [A('gohan/aura')], portrait: A('gohan/portrait'),
   },
   trunks: {
-    idle: seq('trunks', 'idle', 4), pair: seq('trunks', 'pair', 4), aura: seq('trunks', 'aura', 4),
-    pairkiki: seq('trunks', 'pairkiki', 3), pairmas: seq('trunks', 'pairmas', 4), portrait: A('trunks/portrait'),
+    idle: seq('trunks', 'idle', 4), trans: seq('trunks', 'trans', 11),
+    pairkiki: seq('trunks', 'pairkiki', 3), pairmas: seq('trunks', 'pairmas', 5), portrait: A('trunks/portrait'),
   },
   fx: {
     masenko: A('fx/masenko_beam'), kame: A('fx/kame_beam'), kikiBall: A('fx/kiki_ball'),
     kikiCyan: A('fx/kiki_cyan'), kikiCyan2: A('fx/kiki_cyan2'), pairA: A('fx/pair_beam_a'), pairB: A('fx/pair_beam_b'),
-    swirl: A('fx/swirl'), circles: A('fx/magic_circles'),
+    swirl: A('fx/swirl'), potionFire: A('fx/potion_fire'), potionBomb: A('fx/potion_bomb'), circles: A('fx/magic_circles'),
   },
 };
 const EXPLOSION_FRAMES = Array.from({ length: 27 }, (_, i) => `assets/fx/explosion/${String(i).padStart(2, '0')}.jpg`);
@@ -39,47 +39,47 @@ const CHARACTERS = {
   megumin: {
     id: 'megumin', name: 'Megumin', title: 'Archimage de l\'Explosion', rarity: 'LR', cost: 250,
     portrait: SPRITES.megumin.portrait, idle: 'megumin',
-    base: { dmg: 40, range: 120, cd: 1.0 },
+    base: { dmg: 75, range: 135, cd: 0.8 },
     pathNames: ['Alchimiste du feu', 'Duo Aqua & Explosion'],
     paths: [
       [
-        { name: 'Bâton enflammé', desc: '+35% dégâts. Chaque coup inflige Brûlure (10%/s pendant 5s).', cost: 150, mods: { dmg: 1.35 } },
+        { name: 'Bâton enflammé', desc: '+50% dégâts. Chaque coup inflige Brûlure (10%/s pendant 5s).', cost: 150, mods: { dmg: 1.5 } },
         { name: 'Prise renforcée', desc: '+25% dégâts, +15 portée.', cost: 250, mods: { dmg: 1.25, range: 15 } },
         { name: 'Potions de feu', desc: 'Lance des potions de feu en AoE (brûlure).', cost: 500, mods: { dmg: 1.2 }, unlock: 'firePotion' },
-        { name: 'Alchimie avancée', desc: '+40% dégâts, +20% vitesse.', cost: 800, mods: { dmg: 1.4, cd: 0.8 } },
+        { name: 'Alchimie avancée', desc: '+55% dégâts, +33% vitesse.', cost: 800, mods: { dmg: 1.55, cd: 0.75 } },
         { name: 'Potions explosives', desc: 'Les potions deviennent explosives : AoE plus large, plus de dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'explosivePotion' },
-        { name: 'Maîtresse des flammes', desc: '+60% dégâts, brûlure 15%/s.', cost: 2200, mods: { dmg: 1.6 }, unlock: 'burn2' },
+        { name: 'Maîtresse des flammes', desc: '+85% dégâts, brûlure 15%/s.', cost: 2200, mods: { dmg: 1.85 }, unlock: 'burn2' },
       ],
       [
-        { name: 'Concentration', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
+        { name: 'Concentration', desc: '+45% dégâts.', cost: 150, mods: { dmg: 1.45 } },
         { name: 'Ruban de mana', desc: '+25% vitesse, +10 portée.', cost: 250, mods: { cd: 0.8, range: 10 } },
         { name: 'Aqua arrive !', desc: 'Aqua apparaît : laser d\'eau (ralentit -10% / 10s) ou buff + purification d\'un allié.', cost: 600, mods: { dmg: 1.2 }, unlock: 'aqua' },
-        { name: 'Bénédiction', desc: '+40% dégâts. Aqua tire plus souvent.', cost: 900, mods: { dmg: 1.4 }, unlock: 'aqua2' },
+        { name: 'Bénédiction', desc: '+55% dégâts. Aqua tire plus souvent.', cost: 900, mods: { dmg: 1.55 }, unlock: 'aqua2' },
         { name: 'EXPLOSION !', desc: 'Compétence active : explosion énorme (500% dégâts) puis Megumin est stun 30s.', cost: 1500, mods: { dmg: 1.3 }, unlock: 'explosion' },
-        { name: 'Pouvoir ultime', desc: '+60% dégâts, l\'Explosion recharge plus vite.', cost: 2400, mods: { dmg: 1.6 }, unlock: 'explosion2' },
+        { name: 'Pouvoir ultime', desc: '+85% dégâts, l\'Explosion recharge plus vite.', cost: 2400, mods: { dmg: 1.85 }, unlock: 'explosion2' },
       ],
     ],
   },
   gohan: {
     id: 'gohan', name: 'Mirai Gohan', title: 'Super Saiyan du futur', rarity: 'LR', cost: 300,
     portrait: SPRITES.gohan.portrait, idle: 'gohan',
-    base: { dmg: 90, range: 190, cd: 1.5 },
+    base: { dmg: 160, range: 210, cd: 1.2 },
     pathNames: ['Guerrier solitaire', 'Duo Gohan & Trunks'],
     paths: [
       [
         { name: 'Entraînement', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
         { name: 'Aura dorée', desc: '+25% dégâts, +15 portée.', cost: 250, mods: { dmg: 1.25, range: 15 } },
         { name: 'Masenko', desc: 'Masenko : laser jaune en ligne qui remplace les kikohas, +90 portée.', cost: 550, mods: { dmg: 1.2 }, unlock: 'masenko' },
-        { name: 'Ki surchargé', desc: '+40% dégâts, +20% vitesse.', cost: 850, mods: { dmg: 1.4, cd: 0.8 } },
+        { name: 'Ki surchargé', desc: '+55% dégâts, +33% vitesse.', cost: 850, mods: { dmg: 1.55, cd: 0.75 } },
         { name: 'Kamehameha', desc: 'Compétence active : Kamehameha à une main (ligne énorme, 200% dégâts).', cost: 1400, mods: { dmg: 1.3 }, unlock: 'kamehameha' },
-        { name: 'Pleine puissance', desc: '+60% dégâts, Kamehameha recharge plus vite.', cost: 2300, mods: { dmg: 1.6 }, unlock: 'kame2' },
+        { name: 'Pleine puissance', desc: '+85% dégâts, Kamehameha recharge plus vite.', cost: 2300, mods: { dmg: 1.85 }, unlock: 'kame2' },
       ],
       [
         { name: 'Discipline', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
         { name: 'Esprit du futur', desc: '+25% vitesse, +10 portée.', cost: 250, mods: { cd: 0.8, range: 10 } },
         { name: 'Trunks arrive !', desc: 'Trunks rejoint Gohan : kikohas à deux. Passif : un stun est retiré mais -50% dégâts pendant sa durée.', cost: 650, mods: { dmg: 1.2 }, unlock: 'trunks' },
-        { name: 'Coordination', desc: '+40% dégâts.', cost: 950, mods: { dmg: 1.4 } },
-        { name: 'Fusion des tirs', desc: '+30% dégâts, +20% vitesse.', cost: 1500, mods: { dmg: 1.3, cd: 0.8 } },
+        { name: 'Coordination', desc: '+55% dégâts.', cost: 950, mods: { dmg: 1.55 } },
+        { name: 'Fusion des tirs', desc: '+30% dégâts, +25% vitesse.', cost: 1500, mods: { dmg: 1.3, cd: 0.8 } },
         { name: 'Double Masenko', desc: 'Gohan & Trunks lancent un double Masenko en ligne, plus large et plus puissant.', cost: 2500, mods: { dmg: 1.5 }, unlock: 'doubleMasenko' },
       ],
     ],
@@ -95,7 +95,7 @@ const ENEMY_TYPES = {
   normal:   { name: 'Slime',     color: '#6fd36f', hp: 100, speed: 55, reward: 12, size: 15 },
   powerful: { name: 'Golem',     color: '#d08a4a', hp: 300, speed: 42, reward: 25, size: 19 },
   haste:    { name: 'Loup',      color: '#58c9ff', hp: 80,  speed: 50, reward: 14, size: 13 },
-  boss:     { name: 'Gardien',   color: '#c53a5a', hp: 6000, speed: 26, reward: 400, size: 34 },
+  boss:     { name: 'Gardien',   color: '#c53a5a', hp: 2600, speed: 26, reward: 400, size: 34 },
 };
 
 /* Chapitres & niveaux */
@@ -113,7 +113,7 @@ const CHAPTERS = [
           [{ t: 'haste', n: 8, gap: 0.7 }, { t: 'normal', n: 8, gap: 0.8 }],
           [{ t: 'powerful', n: 5, gap: 1.4, p: 2 }],
           [{ t: 'haste', n: 10, gap: 0.6 }, { t: 'powerful', n: 4, gap: 1.2, p: 1 }],
-          [{ t: 'boss', n: 1, gap: 1, hpMul: 1 }, { t: 'normal', n: 10, gap: 1 }],
+          [{ t: 'boss', n: 1, gap: 1, hpMul: 0.8 }, { t: 'normal', n: 10, gap: 1 }],
         ],
       },
       { id: '1-2', name: 'Niveau 2', available: false },

@@ -27,7 +27,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
   if (u.id === 'gohan' && u.tr) {
     const T = SPRITES.trunks, a = u.anim;
     if (u.stun > 0) { spr(ctx, SPRITES.gohan.down[0], u.x, u.y, SC.gohan, dir); return; }
-    const tf = (a && a.n === 'pairmas') ? frame(T.pairmas, a.t, a.d) : T.idle[Math.floor(tm * 4 + 2) % 4];
+    const tf = (a && a.n === 'pairmas') ? frame(T.pairmas, a.t, a.d) : (a && a.n === 'pairkiki') ? frame(T.pairkiki, a.t, a.d) : T.idle[Math.floor(tm * 4 + 2) % 4];
     spr(ctx, tf, u.x - 22 * dir, u.y, SC.trunks, dir); spr(ctx, this.unitFrame(u, tm), u.x + 12 * dir, u.y, sc, dir);
   } else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
   if (u.stun > 0 || u.exhaust > 0) { ctx.fillStyle = '#ffe36e'; ctx.font = '700 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫 ' + Math.ceil(u.stun || u.exhaust) + 's', u.x, u.y - 100); }
@@ -72,7 +72,7 @@ Battle.prototype.draw = function () {
   ctx.restore();
 };
 Battle.prototype.drawProj = function (ctx, p) {
-  if (p.k === 'potion') { ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.ex ? '💥' : '🧪', p.x, p.y); return; }
+  if (p.k === 'potion') { const im = Img.get(p.ex ? SPRITES.fx.potionBomb : SPRITES.fx.potionFire); if (!im.complete) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); const sc = 2.6; ctx.drawImage(im, -im.naturalWidth * sc / 2, -im.naturalHeight * sc / 2, im.naturalWidth * sc, im.naturalHeight * sc); ctx.restore(); return; }
   if (p.k === 'kiki') { const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 12); g.addColorStop(0, '#fff'); g.addColorStop(0.4, p.cyan ? '#7be0ff' : '#ffe96e'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, 7); ctx.fill(); return; }
   if (p.k === 'masenko') { const im = Img.get(p.dbl ? SPRITES.fx.pairA : SPRITES.fx.masenko); if (!im.complete) return; const L = p.dbl ? 190 : 130, h = L * im.naturalHeight / im.naturalWidth * (p.dbl ? 1.2 : 1); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, -L * 0.85, -h / 2, L, h); ctx.restore(); }
 };

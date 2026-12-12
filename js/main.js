@@ -7,9 +7,32 @@ function show(name) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === name));
   $('gembar').classList.toggle('hidden', name === 'menu' || name === 'battle');
   Audio_.music(name === 'battle' ? 'battle' : 'menu'); $('gems').textContent = Save.data.gems;
+  checkOrientation();
   if (name === 'story') renderStory(); if (name === 'team') renderTeam(); if (name === 'summon') renderSummon(); if (name === 'options') renderOptions();
 }
 const cardHTML = (id, extra = '') => { const c = CHARACTERS[id], r = RARITY[c.rarity]; return `<div class="card" data-id="${id}" style="--rc:${r.color}" draggable="true"><div class="pic" style="background-image:url('${c.portrait}')"></div><span class="rar">${c.rarity}</span>${extra}<div class="nm">${c.name}</div></div>`; };
+
+/* ---- MOBILE / ÉCRAN ---- */
+const isTouch = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
+function enterFullscreenIfTouch() {
+  if (!isTouch() || document.fullscreenElement) return;
+  try { const r = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen; if (r) { const p = r.call(document.documentElement); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+}
+function toggleFullscreen() {
+  const d = document, el = d.documentElement;
+  try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+  catch (e) { toast('Plein écran indisponible sur cet appareil'); }
+}
+function fitStage() { // le terrain garde son ratio 16:9 ; l'interface (HUD) est mise à l'échelle séparément
+  const st = $('stage'); if (!st) return; const w = window.innerWidth, h = window.innerHeight, sc = Math.min(w / W, h / H);
+  st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
+  st.style.setProperty('--ui', Math.max(0.72, Math.min(1, sc * 1.3)).toFixed(3)); st.classList.toggle('compact', sc < 0.8);
+}
+function checkOrientation() {
+  const inBattle = $('battle').classList.contains('active'), portrait = window.innerHeight > window.innerWidth && window.innerWidth < 800;
+  const on = inBattle && portrait; $('rotate').classList.toggle('hidden', !on); if (battle) paused = on;
+}
 
 /* ---- STORY ---- */
 function renderStory() {
@@ -32,7 +55,7 @@ function renderStory() {
 }
 function startLevel(level) {
   if (!Save.data.team.length) { toast('Compose une équipe dans « Team » d\'abord !'); return; }
-  show('battle'); Audio_.sfx('click'); initBattle(level);
+  enterFullscreenIfTouch(); show('battle'); Audio_.sfx('click'); initBattle(level);
 }
 
 /* ---- TEAM ---- */
@@ -94,7 +117,7 @@ function initBattle(level) {
   battle.team.forEach((id) => { const c = CHARACTERS[id], el = document.createElement('div'); el.className = 'tm'; el.dataset.id = id; el.style.setProperty('--rc', RARITY[c.rarity].color);
     el.innerHTML = `<div class="pic" style="background-image:url('${c.portrait}')"></div><div>${c.name}</div><div class="cost">💰 ${c.cost}</div>`;
     el.onclick = () => { Audio_.init(); battle.placing = battle.placing === id ? null : id; battle.selected = null; refreshHud(); }; bar.appendChild(el); });
-  refreshHud(); lastT = performance.now(); raf = requestAnimationFrame(loop);
+  fitStage(); refreshHud(); lastT = performance.now(); raf = requestAnimationFrame(loop); checkOrientation();
 }
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
@@ -106,16 +129,16 @@ function refreshHud() {
   const b = battle; if (!b) return;
   $('hWave').textContent = b.wave; $('hCash').textContent = Math.floor(b.cash); $('hHp').textContent = b.baseHp;
   refreshWaveBtn();
-  $('bAuto').textContent = 'Auto : ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
+  $('bAuto').textContent = 'Auto ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
   document.querySelectorAll('.tm').forEach((el) => { const c = CHARACTERS[el.dataset.id]; el.classList.toggle('sel', b.placing === el.dataset.id); el.classList.toggle('poor', b.cash < c.cost); });
   if (b.selected) renderUnitPanel(); else $('unitPanel').classList.add('hidden');
 }
 function refreshWaveBtn() {
   const b = battle, bt = $('bWave'); if (!b) return; const last = b.wave >= b.waveCount();
-  if (b.over || last) { bt.disabled = true; bt.textContent = last ? 'Dernière vague' : '▶ Vague suivante'; }
-  else if (!b.waveActive) { bt.disabled = false; bt.textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante'; }
-  else if (b.canSkip()) { bt.disabled = false; bt.textContent = '⏭ Passer la vague'; }
-  else { bt.disabled = true; bt.textContent = '⏭ Skip dans ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'; }
+  if (b.over || last) { bt.disabled = true; bt.textContent = last ? 'Dernière vague' : '▶ Vague suiv.'; }
+  else if (!b.waveActive) { bt.disabled = false; bt.textContent = b.wave === 0 ? '▶ Vague 1' : '▶ Vague ' + (b.wave + 1); }
+  else if (b.canSkip()) { bt.disabled = false; bt.textContent = '⏭ Passer'; }
+  else { bt.disabled = true; bt.textContent = '⏭ ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'; }
 }
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
@@ -173,9 +196,20 @@ function playCinematic(kind, unit, done) {
     el.innerHTML = '<div class="tip">clic : passer</div>'; el.prepend(v); v.play().catch(() => { v.muted = true; v.play().catch(fallback); });
     later(() => { if (!ok) fallback(); }, 2500);
   } else if (kind === 'trunks') {
-    el.style.setProperty('--c', '#ffe45e'); const A = SPRITES.trunks.aura; let i = 0;
-    el.innerHTML = `<div class="bg" style="background:radial-gradient(circle,#3a3a10,#050010)"></div><div class="rays"></div><img id="tg" style="position:absolute;height:55vh;image-rendering:pixelated;left:calc(50% - 22vh)" src="${A[0]}"><div class="cname" style="font-size:clamp(44px,8vw,110px)">TRUNKS ARRIVE !</div>`;
-    Audio_.jingle('kame'); const iv = setInterval(() => { i++; $('tg').src = A[i % A.length]; }, 220); timers.push(iv); later(() => { clearInterval(iv); end(); }, 2600);
+    // Transformation de Gohan & Trunks (base -> éclairs -> aura -> Super Saiyan) avec les vrais sprites du duo
+    el.style.setProperty('--c', '#ffe45e'); const F = SPRITES.trunks.trans;
+    const ref = Img.get(F[0]), hRef = (ref.naturalHeight || 40), S = Math.max(3, Math.min(9, (window.innerHeight * 0.42) / hRef));
+    el.innerHTML = `<div class="bg" id="tbg" style="background:radial-gradient(circle,#1d1a3a,#050010)"></div><div class="rays" style="opacity:0"></div><img id="tg" style="position:absolute;left:50%;bottom:24%;transform:translateX(-50%);image-rendering:pixelated" src="${F[0]}"><div class="cname" style="font-size:clamp(34px,8vw,110px);bottom:8%;opacity:0;animation:none">TRUNKS ARRIVE !</div>`;
+    const img = $('tg'), rays = el.querySelector('.rays'), name = el.querySelector('.cname'), bg = $('tbg');
+    const setFrame = (k) => { const im = Img.get(F[k]); img.src = F[k]; img.style.width = Math.round((im.naturalWidth || 30) * S) + 'px'; };
+    setFrame(0); Audio_.jingle('kame'); let k = 0;
+    const iv = setInterval(() => {
+      k++; if (k >= F.length) { clearInterval(iv); return; } setFrame(k);
+      if (k === 3) { bg.style.background = 'radial-gradient(circle,#5a4c10,#050010)'; rays.style.opacity = '.35'; Audio_.sfx('beam'); }
+      if (k === 5) { rays.style.opacity = '.6'; Audio_.sfx('upgrade'); }
+      if (k === F.length - 1) { name.style.opacity = '1'; name.style.animation = 'pop .5s forwards cubic-bezier(.2,2,.4,1)'; Audio_.sfx('lr'); }
+    }, 260); timers.push(iv);
+    later(() => { clearInterval(iv); end(); }, 260 * F.length + 1100);
   }
 }
 
@@ -194,17 +228,22 @@ function bind() {
   $('bSpeed').onclick = () => { battle.speed = battle.speed % 3 + 1; refreshHud(); };
   $('bAuto').onclick = () => { battle.auto = !battle.auto; if (battle.auto && !battle.waveActive) battle.startWave(); refreshHud(); };
   $('bQuit').onclick = () => { if (confirm('Quitter le niveau ?')) { cancelAnimationFrame(raf); battle = null; show('story'); } };
-  const cv = $('cv'), pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-  cv.onmousemove = (e) => { if (battle) battle.mouse = pos(e); };
-  cv.onclick = (e) => {
+  const cv = $('cv');
+  const pos = (e) => { const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) * W / r.width; let y = (e.clientY - r.top) * H / r.height; if (e.pointerType === 'touch' && battle && battle.placing) y -= 60; return { x, y }; }; // au doigt : l'aperçu est décalé au-dessus du doigt
+  cv.addEventListener('pointermove', (e) => { if (battle) battle.mouse = pos(e); });
+  cv.addEventListener('pointerdown', (e) => { if (!battle) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} battle.mouse = pos(e); });
+  cv.addEventListener('pointerup', (e) => {
     if (!battle || battle.freeze) return; const p = pos(e); battle.mouse = p;
     if (battle.placing) { const u = battle.place(battle.placing, p.x, p.y); if (u) { battle.placing = null; battle.selected = u; refreshHud(); } else toast(battle.cash < CHARACTERS[battle.placing].cost ? 'Pas assez de 💰' : 'Emplacement invalide'); return; }
-    const hit = battle.units.filter((u) => Math.hypot(u.x - p.x, u.y - 30 - p.y) < 50).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    const R = e.pointerType === 'touch' ? 70 : 50;
+    const hit = battle.units.filter((u) => Math.hypot(u.x - p.x, u.y - 30 - p.y) < R).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     battle.selected = hit || null; refreshHud();
-  };
+  });
   cv.oncontextmenu = (e) => { e.preventDefault(); if (battle) { battle.placing = null; battle.selected = null; refreshHud(); } };
+  $('bFull').onclick = toggleFullscreen;
+  window.addEventListener('resize', () => { fitStage(); checkOrientation(); }); window.addEventListener('orientationchange', () => setTimeout(() => { fitStage(); checkOrientation(); }, 200));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && battle) { battle.placing = null; battle.selected = null; refreshHud(); } if (e.key === ' ' && battle && !battle.waveActive) { e.preventDefault(); battle.startWave(); } });
-  document.body.addEventListener('pointerdown', () => { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { once: false });
+  ['pointerdown', 'touchend', 'click'].forEach((ev) => document.body.addEventListener(ev, () => { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { passive: true }));
   $('mc1').src = SPRITES.megumin.idle[0]; $('mc2').src = SPRITES.gohan.idle[0];
 }
-Save.load(); Img.preload(); bind(); show('menu');
+Save.load(); Img.preload(); bind(); fitStage(); show('menu');

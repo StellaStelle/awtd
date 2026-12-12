@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12101f">
 <title>AWTD – Anime Wars Tower Defense</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -79,12 +82,14 @@
         <button id="bWave">▶ Vague suivante</button>
         <button id="bSpeed">⏩ x1</button>
         <button id="bAuto">Auto : OFF</button>
-        <button id="bQuit">✖ Quitter</button>
+        <button id="bFull" title="Plein écran">⛶</button>
+        <button id="bQuit" title="Quitter">✖</button>
       </div>
       <div id="hudTeam"></div>
       <div id="unitPanel" class="hidden"></div>
       <div id="endBox" class="hidden"></div>
     </div>
+    <div id="rotate" class="hidden"><div><span>📱↻</span><br>Tourne ton téléphone en <b>mode paysage</b> pour jouer</div></div>
   </section>
 </div>
 
