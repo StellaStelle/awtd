@@ -1,0 +1,221 @@
+/* ==========  MOTEUR DE COMBAT  ========== */
+const W = 1280, H = 720;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+class Battle {
+  constructor(canvas, level, teamIds, hooks) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d'); this.level = level; this.hooks = hooks;
+    this.team = teamIds; this.cash = level.startCash; this.baseHp = level.baseHp; this.maxBaseHp = level.baseHp;
+    this.units = []; this.enemies = []; this.proj = []; this.fx = []; this.texts = []; this.timers = [];
+    this.wave = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
+    this.shake = 0; this.flash = 0; this.placing = null; this.mouse = { x: 0, y: 0 }; this.selected = null; this.auto = false;
+    // chemin
+    this.pts = level.path.map((p) => ({ x: p[0], y: p[1] })); this.segs = []; this.total = 0;
+    for (let i = 0; i < this.pts.length - 1; i++) { const a = this.pts[i], b = this.pts[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y); this.segs.push({ a, b, l, s: this.total }); this.total += l; }
+    this.uid = 1;
+  }
+  posAt(d) {
+    d = Math.max(0, Math.min(this.total, d));
+    for (const s of this.segs) if (d <= s.s + s.l) { const f = (d - s.s) / s.l; return { x: s.a.x + (s.b.x - s.a.x) * f, y: s.a.y + (s.b.y - s.a.y) * f }; }
+    const e = this.pts[this.pts.length - 1]; return { x: e.x, y: e.y };
+  }
+  distToPath(x, y) {
+    let m = 1e9;
+    for (const s of this.segs) {
+      const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y; let t = ((x - s.a.x) * dx + (y - s.a.y) * dy) / (s.l * s.l); t = Math.max(0, Math.min(1, t));
+      m = Math.min(m, Math.hypot(x - (s.a.x + dx * t), y - (s.a.y + dy * t)));
+    } return m;
+  }
+  canPlace(x, y) {
+    if (x < 30 || x > W - 30 || y < 70 || y > H - 20) return false;
+    if (this.distToPath(x, y) < 52) return false;
+    return !this.units.some((u) => Math.hypot(u.x - x, u.y - y) < 46);
+  }
+  /* ---- unités ---- */
+  stats(u) {
+    const c = CHARACTERS[u.id]; const s = { dmg: c.base.dmg, range: c.base.range, cd: c.base.cd };
+    for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) { const m = c.paths[p][i].mods; if (m.dmg) s.dmg *= m.dmg; if (m.range) s.range += m.range; if (m.cd) s.cd *= m.cd; }
+    if (u.buff > 0) s.dmg *= 1.25; if (u.weak > 0) s.dmg *= 0.6; if (u.half > 0) s.dmg *= 0.5;
+    return s;
+  }
+  has(u, k) { const c = CHARACTERS[u.id]; for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) if (c.paths[p][i].unlock === k) return true; return false; }
+  ups(u) { return u.lv[0] + u.lv[1]; }
+  canUpgrade(u, p) {
+    if (u.lv[p] >= MAX_LEVEL) return false; const o = 1 - p;
+    if (u.lv[o] > 2 && u.lv[p] >= 2) return false; // l'autre chemin dépasse 2 -> ce chemin plafonné à 2
+    return true;
+  }
+  upCost(u, p) { return CHARACTERS[u.id].paths[p][u.lv[p]].cost; }
+  place(id, x, y) {
+    const c = CHARACTERS[id]; if (this.cash < c.cost || !this.canPlace(x, y)) return false;
+    this.cash -= c.cost; const u = { uid: this.uid++, id, x, y, lv: [0, 0], paid: c.cost, t: { a: 0.3, b: 2, c: 3, d: 2 }, stun: 0, weak: 0, buff: 0, half: 0, exhaust: 0, abCd: 0, anim: null, face: 1, barrage: null, aq: null, tr: false };
+    this.units.push(u); Audio_.sfx('place'); this.hooks.change(); return u;
+  }
+  upgrade(u, p) {
+    if (!this.canUpgrade(u, p)) return false; const cost = this.upCost(u, p); if (this.cash < cost) return false;
+    this.cash -= cost; const upg = CHARACTERS[u.id].paths[p][u.lv[p]]; u.lv[p]++; u.paid += cost; Audio_.sfx('upgrade');
+    this.float(u.x, u.y - 70, 'LEVEL UP', '#ffe36e');
+    if (upg.unlock === 'aqua') { u.aq = { t: 2, x: u.x + 38, y: u.y + 4, anim: 0 }; }
+    if (upg.unlock === 'trunks') { u.tr = true; this.freeze = true; this.hooks.cinematic('trunks', u, () => { this.freeze = false; }); }
+    if (upg.unlock === 'explosion' || upg.unlock === 'kamehameha') u.abCd = 5;
+    this.hooks.change(); return true;
+  }
+  sell(u) { this.cash += Math.floor(u.paid * 0.6); this.units = this.units.filter((x) => x !== u); if (this.selected === u) this.selected = null; this.hooks.change(); }
+  ability(u) {
+    if (this.freeze || this.over || u.stun > 0 || u.exhaust > 0 || u.abCd > 0) return;
+    if (u.id === 'megumin' && this.has(u, 'explosion')) { this.freeze = true; this.hooks.cinematic('explosion', u, () => this.runExplosion(u)); }
+    else if (u.id === 'gohan' && this.has(u, 'kamehameha')) { this.freeze = true; this.hooks.cinematic('kame', u, () => this.runKame(u)); }
+  }
+  /* ---- vagues ---- */
+  startWave() {
+    if (this.waveActive || this.over || this.wave >= this.level.waves.length) return;
+    const w = this.level.waves[this.wave]; this.spawnQ = [];
+    let t = 0.2; for (const g of w) for (let i = 0; i < g.n; i++) { this.spawnQ.push({ at: t, g }); t += g.gap; }
+    this.spawnT = 0; this.waveActive = true; this.wave++; this.hooks.change();
+  }
+  spawn(g) {
+    const T = ENEMY_TYPES[g.t], k = 1 + (this.wave - 1) * 0.12;
+    this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1), max: T.hp * k * (g.hpMul || 1), p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
+  }
+  enemySpeed(e) {
+    const T = ENEMY_TYPES[e.type]; let s = T.speed;
+    if (e.type === 'haste') s *= Math.max(0.55, 3.4 - 2.9 * (e.d / this.total));
+    if (e.slow > 0) s *= e.slowMul; return s;
+  }
+  /* ---- dégâts ---- */
+  damage(e, n, color) {
+    if (e.hp <= 0) return; e.hp -= n; e.hit = 0.1; this.float(e.x + rnd(-8, 8), e.y - 22, Math.round(n), color || '#fff');
+    if (e.hp <= 0) { this.cash += ENEMY_TYPES[e.type].reward; this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.4, c: ENEMY_TYPES[e.type].color }); this.hooks.change(); }
+  }
+  burn(e, dps, dur) { e.burn = [{ dps, t: dur, tick: 0 }]; }
+  slowE(e, m, dur) { e.slow = dur; e.slowMul = m; }
+  float(x, y, text, color) { this.texts.push({ x, y, text, color, t: 0 }); }
+  aoe(x, y, r, n, opts = {}) {
+    for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r) { this.damage(e, n, opts.color); if (opts.burn) this.burn(e, opts.burn, 5); if (opts.slow) this.slowE(e, 0.9, 10); }
+    this.fx.push({ k: 'ring', x, y, r, t: 0, d: 0.45, c: opts.ring || '#ffb347' });
+  }
+  eligible(u, range) { // ennemis que l'unité peut frapper (powerful N => unité améliorée N)
+    return this.enemies.filter((e) => e.hp > 0 && e.p <= this.ups(u) && Math.hypot(e.x - u.x, e.y - u.y) <= range).sort((a, b) => b.d - a.d);
+  }
+  applyStun(u, dur) {
+    if (this.has(u, 'trunks')) { u.half = Math.max(u.half, dur); this.float(u.x, u.y - 70, 'Stun annulé (-50%)', '#7ee2ff'); return; }
+    u.stun = Math.max(u.stun, dur); Audio_.sfx('stun');
+  }
+  /* ---- mise à jour ---- */
+  update(rdt) {
+    if (this.over) return; const dt = rdt * this.speed;
+    for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += rdt; if (f.t >= f.d) this.fx.splice(i, 1); }
+    for (let i = this.texts.length - 1; i >= 0; i--) { const t = this.texts[i]; t.t += rdt; t.y -= 24 * rdt; if (t.t > 0.9) this.texts.splice(i, 1); }
+    if (this.cutscene) this.cutscene.t += rdt;
+    this.shake = Math.max(0, this.shake - rdt * 2); this.flash = Math.max(0, this.flash - rdt * 1.5);
+    for (let i = this.timers.length - 1; i >= 0; i--) { const tm = this.timers[i]; tm.t -= rdt; if (tm.t <= 0) { this.timers.splice(i, 1); tm.f(); } }
+    if (this.freeze) return;
+    this.t += dt;
+    // spawn
+    if (this.spawnQ.length) { this.spawnT += dt; while (this.spawnQ.length && this.spawnQ[0].at <= this.spawnT) this.spawn(this.spawnQ.shift().g); }
+    // ennemis
+    for (const e of this.enemies) {
+      if (e.hp <= 0) continue; e.hit = Math.max(0, e.hit - dt);
+      if (e.slow > 0) e.slow -= dt;
+      for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps, '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
+      e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y;
+      if (e.type === 'boss') { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
+      if (e.d >= this.total) { e.hp = 0; e.leaked = true; this.baseHp -= e.type === 'boss' ? 10 : 1; this.shake = 0.4; this.hooks.change(); }
+    }
+    this.enemies = this.enemies.filter((e) => e.hp > 0 && !e.leaked ? true : false);
+    // unités
+    for (const u of this.units) this.updateUnit(u, dt);
+    // projectiles
+    for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
+    // fin de vague
+    if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
+      this.waveActive = false; const bonus = 60 + this.wave * 15; this.cash += bonus; this.float(W / 2, 110, `Vague ${this.wave} terminée  +${bonus}$`, '#9dff9d');
+      if (this.wave >= this.level.waves.length) { this.over = true; setTimeout(() => this.hooks.end(true), 900); }
+      else if (this.auto) this.timers.push({ t: 2, f: () => this.startWave() });
+      this.hooks.change();
+    }
+    if (this.baseHp <= 0 && !this.over) { this.over = true; this.baseHp = 0; Audio_.sfx('lose'); setTimeout(() => this.hooks.end(false), 700); this.hooks.change(); }
+  }
+  bossAttack(e) {
+    const cand = this.units.filter((u) => u.exhaust <= 0 && u.stun <= 0); if (!cand.length) return;
+    const u = cand[Math.floor(Math.random() * cand.length)];
+    this.fx.push({ k: 'ring', x: e.x, y: e.y, r: 90, t: 0, d: 0.6, c: '#ff3b6b' });
+    if (Math.random() < 0.6) { this.applyStun(u, 4); this.float(u.x, u.y - 80, 'STUN !', '#ff5e7e'); }
+    else { u.weak = 7; this.float(u.x, u.y - 80, 'Affaibli -40%', '#ff9bd0'); Audio_.sfx('stun'); }
+  }
+  updateUnit(u, dt) {
+    for (const k of ['stun', 'weak', 'buff', 'half', 'exhaust', 'abCd']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
+    if (u.anim) { u.anim.t += dt; if (u.anim.t >= u.anim.d) u.anim = null; }
+    // Aqua agit même si Megumin est stun/épuisée
+    if (u.aq) this.updateAqua(u, dt);
+    if (u.stun > 0 || u.exhaust > 0) return;
+    for (const k of ['a', 'b', 'c', 'd']) u.t[k] -= dt;
+    const s = this.stats(u);
+    const face = (tg) => { if (tg) u.face = tg.x >= u.x ? 1 : -1; };
+    if (u.id === 'megumin') {
+      const tg = this.eligible(u, s.range)[0];
+      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'melee', t: 0, d: 0.4 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); if (u.lv[0] >= 1) this.burn(tg, s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10), 5); }
+      if (this.has(u, 'firePotion') && u.t.b <= 0) {
+        const pr = s.range + 110, tg2 = this.eligible(u, pr)[0];
+        if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
+          this.proj.push({ k: 'potion', x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
+      }
+    } else if (u.id === 'gohan') {
+      const tg = this.eligible(u, s.range)[0];
+      if (u.barrage) { u.barrage.t -= dt; if (u.barrage.t <= 0 && u.barrage.left > 0) { u.barrage.t = 0.09; u.barrage.left--; const sx = u.x + u.face * 14 + (u.tr && u.barrage.left % 2 ? u.face * -30 : 0), ty = u.barrage.tg; this.proj.push({ k: 'kiki', x: sx, y: u.y - 26, tx: ty.x + rnd(-6, 6), ty: ty.y + rnd(-6, 6), speed: 520, dmg: u.barrage.each, cyan: u.tr }); Audio_.sfx('kiki'); } }
+      if (tg && u.t.a <= 0 && !u.barrage) { face(tg); u.t.a = s.cd; const balls = u.tr ? 10 : 5; u.barrage = { left: balls, t: 0, tg, each: (s.dmg * (u.tr ? 1.25 : 1)) / balls }; u.anim = { n: u.tr ? 'pairkiki' : 'kiki', t: 0, d: 0.1 * balls + 0.2 }; }
+      if (u.barrage && u.barrage.left <= 0) u.barrage = null;
+      if (this.has(u, 'masenko') && u.t.b <= 0) {
+        const tg2 = this.eligible(u, s.range + 120)[0];
+        if (tg2) { face(tg2); const dbl = this.has(u, 'doubleMasenko'); u.t.b = dbl ? 6.5 : 6; u.anim = { n: dbl ? 'pairmas' : 'mas', t: 0, d: 0.7 }; Audio_.sfx('beam');
+          this.proj.push({ k: 'masenko', x: u.x + u.face * 20, y: u.y - 28, tx: tg2.x, ty: tg2.y, speed: 760, dmg: s.dmg * (dbl ? 7 : 3), r: dbl ? 175 : 100, dbl, from: u }); }
+      }
+    }
+  }
+  updateAqua(u, dt) {
+    const a = u.aq; a.t -= dt; a.anim = Math.max(0, a.anim - dt); if (a.t > 0) return;
+    a.t = this.has(u, 'aqua2') ? 2.6 : 3.6; const s = this.stats(u);
+    const needy = this.units.find((x) => x.stun > 0 || x.weak > 0);
+    if (needy || Math.random() < 0.35) {
+      const tgt = needy || this.units.filter((x) => x.exhaust <= 0)[Math.floor(Math.random() * this.units.length)] || u;
+      if (tgt) { tgt.stun = 0; tgt.weak = 0; tgt.buff = 8; a.anim = 0.5; Audio_.sfx('upgrade'); this.fx.push({ k: 'heal', x: tgt.x, y: tgt.y - 30, t: 0, d: 0.8 }); this.float(tgt.x, tgt.y - 76, 'Bénédiction !', '#9be7ff'); }
+    } else {
+      const tg = this.eligible({ x: a.x, y: a.y, lv: u.lv }, s.range + 130)[0]; if (!tg) { a.t = 0.5; return; }
+      a.anim = 0.5; Audio_.sfx('water'); a.face = tg.x >= a.x ? 1 : -1;
+      this.fx.push({ k: 'laser', x: a.x, y: a.y - 30, tx: tg.x, ty: tg.y, t: 0, d: 0.35 });
+      this.damage(tg, s.dmg * 1.1, '#7ad7ff'); this.slowE(tg, 0.9, 10);
+    }
+  }
+  updateProj(p, dt) {
+    if (p.k === 'potion') { p.t += dt; const f = Math.min(1, p.t / p.d); p.x = p.sx + (p.tx - p.sx) * f; p.y = p.sy + (p.ty - p.sy) * f - Math.sin(f * Math.PI) * 90;
+      if (f >= 1) { this.aoe(p.tx, p.ty, p.ex ? 115 : 75, p.dmg, { burn: p.burn, ring: p.ex ? '#ff6a2b' : '#ffb347' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#ff7a2b' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, p.ex ? 0.25 : 0.1); return true; } return false; }
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; p.ang = Math.atan2(dy, dx);
+    if (d <= st) { if (p.k === 'kiki') { const near = this.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) < 38).sort((a, b) => b.d - a.d)[0]; if (near) this.damage(near, p.dmg, '#ffe96e'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.25, c: '#ffe96e' }); }
+      else if (p.k === 'masenko') { this.aoe(p.tx, p.ty, p.r, p.dmg, { ring: '#ffe96e' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#fff4a0' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.25); }
+      return true; }
+    p.x += (dx / d) * st; p.y += (dy / d) * st; return false;
+  }
+  /* ---- capacités ---- */
+  centroid() {
+    const a = this.enemies.filter((e) => e.hp > 0); if (!a.length) return { x: W / 2, y: H / 2 };
+    const f = a.sort((x, y) => y.d - x.d)[0]; // groupe devant
+    let sx = 0, sy = 0, n = 0; for (const e of a) if (Math.hypot(e.x - f.x, e.y - f.y) < 420) { sx += e.x; sy += e.y; n++; } return { x: sx / n, y: sy / n };
+  }
+  runExplosion(u) {
+    const c = this.centroid(); this.cutscene = { k: 'explosion', x: c.x, y: c.y, t: 0 }; const s = this.stats(u);
+    u.anim = { n: 'charge', t: 0, d: 3.2 }; u.face = c.x >= u.x ? 1 : -1;
+    this.timers.push({ t: 2.4, f: () => { // gros impact
+      this.flash = 1; this.shake = 1; Audio_.sfx('boom'); this.fx.push({ k: 'bigboom', x: c.x, y: c.y, t: 0, d: 1.4 });
+      this.aoe(c.x, c.y, 330, s.dmg * 5, { ring: '#ff5a1f', burn: u.lv[0] >= 1 ? s.dmg * 0.1 : 0 }); this.aoe(c.x, c.y, 220, 0, { ring: '#ffd24d' }); } });
+    this.timers.push({ t: 3.6, f: () => { this.cutscene = null; this.freeze = false; u.exhaust = 30; u.abCd = this.has(u, 'explosion2') ? 50 : 70; this.hooks.change(); } });
+  }
+  runKame(u) {
+    const tg = this.enemies.filter((e) => e.hp > 0).sort((a, b) => b.d - a.d)[0]; const dir = tg ? { x: tg.x - u.x, y: tg.y - u.y } : { x: 1, y: 0 };
+    const l = Math.hypot(dir.x, dir.y) || 1, nx = dir.x / l, ny = dir.y / l, s = this.stats(u); u.face = nx >= 0 ? 1 : -1;
+    this.cutscene = { k: 'kame', x: u.x, y: u.y - 30, nx, ny, t: 0 }; u.anim = { n: 'kame', t: 0, d: 2.6 };
+    this.timers.push({ t: 1.3, f: () => { this.flash = 0.7; this.shake = 0.8; Audio_.sfx('beam'); Audio_.sfx('boom');
+      for (const e of this.enemies) { if (e.hp <= 0) continue; const px = e.x - u.x, py = e.y - (u.y - 30), t = px * nx + py * ny; if (t > 0 && Math.abs(px * ny - py * nx) < 80) this.damage(e, s.dmg * 2, '#9fe9ff'); } } });
+    this.timers.push({ t: 2.7, f: () => { this.cutscene = null; this.freeze = false; u.abCd = this.has(u, 'kame2') ? 45 : 60; this.hooks.change(); } });
+  }
+}

@@ -1,0 +1,196 @@
+/* ==========  INTERFACE & NAVIGATION  ========== */
+const $ = (id) => document.getElementById(id);
+let battle = null, raf = 0, paused = false, lastT = 0, panelT = 0;
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2200); }
+function show(name) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === name));
+  $('gembar').classList.toggle('hidden', name === 'menu' || name === 'battle');
+  Audio_.music(name === 'battle' ? 'battle' : 'menu'); $('gems').textContent = Save.data.gems;
+  if (name === 'story') renderStory(); if (name === 'team') renderTeam(); if (name === 'summon') renderSummon(); if (name === 'options') renderOptions();
+}
+const cardHTML = (id, extra = '') => { const c = CHARACTERS[id], r = RARITY[c.rarity]; return `<div class="card" data-id="${id}" style="--rc:${r.color}" draggable="true"><div class="pic" style="background-image:url('${c.portrait}')"></div><span class="rar">${c.rarity}</span>${extra}<div class="nm">${c.name}</div></div>`; };
+
+/* ---- STORY ---- */
+function renderStory() {
+  const box = $('chapters'); box.innerHTML = '';
+  for (const ch of CHAPTERS) {
+    const all = ch.levels.every((l) => Save.data.cleared[l.id]);
+    const el = document.createElement('div'); el.className = 'chapter panel';
+    el.innerHTML = `<h3>${ch.name}<span class="rew">🏆 Chapitre terminé : +${CHAPTER_GEMS} 💎 ${Save.data.chapterClaimed[ch.id] ? '(récupéré)' : ''}</span></h3><div class="levels"></div>`;
+    const lv = el.querySelector('.levels');
+    ch.levels.forEach((l, i) => {
+      const d = document.createElement('div'); d.className = 'level' + (l.available ? '' : ' locked');
+      d.innerHTML = `<b>${ch.id}-${i + 1}</b><span>${l.name}</span><span class="gem">+${LEVEL_GEMS} 💎</span>${Save.data.cleared[l.id] ? '<span class="ok">✔</span>' : ''}${l.available ? '' : '<span class="muted">Bientôt</span>'}`;
+      if (l.available) d.onclick = () => startLevel(l); lv.appendChild(d);
+    });
+    box.appendChild(el);
+  }
+}
+function startLevel(level) {
+  if (!Save.data.team.length) { toast('Compose une équipe dans « Team » d\'abord !'); return; }
+  show('battle'); Audio_.sfx('click'); initBattle(level);
+}
+
+/* ---- TEAM ---- */
+function renderTeam() {
+  const d = Save.data, inv = $('inventory'), ids = Object.keys(d.owned);
+  inv.innerHTML = ids.map((id) => cardHTML(id, `<span class="cnt">×${d.owned[id]}</span>`)).join(''); $('invEmpty').classList.toggle('hidden', ids.length > 0);
+  inv.querySelectorAll('.card').forEach((c) => { if (d.team.includes(c.dataset.id)) c.classList.add('inteam'); c.onclick = () => addTeam(c.dataset.id); c.ondragstart = (e) => e.dataTransfer.setData('text/id', c.dataset.id); });
+  const sl = $('slots'); sl.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div'); s.className = 'slot'; const id = d.team[i];
+    if (id) { s.className = ''; s.innerHTML = cardHTML(id); s.firstChild.onclick = () => { d.team.splice(i, 1); Save.save(); renderTeam(); }; }
+    else s.textContent = i + 1;
+    const holder = s; holder.ondragover = (e) => { e.preventDefault(); holder.classList.add('drop'); }; holder.ondragleave = () => holder.classList.remove('drop');
+    holder.ondrop = (e) => { e.preventDefault(); const nid = e.dataTransfer.getData('text/id'); if (nid) addTeam(nid); };
+    sl.appendChild(s);
+  }
+  $('teamCount').textContent = `(${d.team.length}/5)`;
+}
+function addTeam(id) {
+  const t = Save.data.team; if (t.includes(id)) return toast('Déjà dans l\'équipe'); if (t.length >= 5) return toast('Équipe pleine (5 max)');
+  t.push(id); Save.save(); Audio_.sfx('click'); renderTeam();
+}
+
+/* ---- SUMMON ---- */
+function renderSummon() { $('pity').textContent = Save.data.pity; $('bn1').src = SPRITES.megumin.portrait; $('bn2').src = SPRITES.gohan.portrait; $('gems').textContent = Save.data.gems; }
+function rollOne() {
+  const d = Save.data; d.pity++; let rar;
+  if (d.pity >= PITY_LR) rar = 'LR';
+  else { const tot = Object.values(RARITY).reduce((s, r) => s + r.rate, 0); let x = Math.random() * tot; rar = 'R'; for (const k in RARITY) { x -= RARITY[k].rate; if (x <= 0) { rar = k; break; } } }
+  let pool = BANNER_TEST.pools[rar];
+  if (!pool.length) { rar = 'LR'; pool = BANNER_TEST.pools.LR; } // seuls des LR existent pour l'instant => 100% de tomber dessus
+  if (rar === 'LR') d.pity = 0;
+  const id = pool[Math.floor(Math.random() * pool.length)]; const isNew = !d.owned[id]; d.owned[id] = (d.owned[id] || 0) + 1; return { id, rar, isNew };
+}
+function pull(n) {
+  Audio_.init(); const cost = SUMMON_COST[n], d = Save.data;
+  if (d.gems < cost) return toast('Pas assez de diamants ! (Options : +1000 💎 test)');
+  d.gems -= cost; const res = Array.from({ length: n }, rollOne); Save.save(); $('gems').textContent = d.gems; renderSummon();
+  const g = $('resultGrid'); g.className = n === 1 ? 'one' : ''; g.innerHTML = '';
+  res.forEach((r, i) => {
+    const c = RARITY[r.rar], el = document.createElement('div'); el.className = 'rcard' + (r.rar === 'LR' ? ' lr' : '');
+    el.innerHTML = `<div class="in"><div class="face">${cardHTML(r.id)}${r.isNew ? '<span class="new">NEW</span>' : ''}</div><div class="back"></div></div>`; g.appendChild(el);
+    setTimeout(() => { el.classList.add('show'); Audio_.sfx(r.rar === 'LR' ? 'lr' : 'gacha'); }, 300 + i * 260);
+  });
+  $('results').classList.remove('hidden');
+}
+
+/* ---- OPTIONS ---- */
+function renderOptions() {
+  const o = Save.data.opts; $('optMaster').value = o.master; $('optMusic').value = o.music; $('optSfx').value = o.sfx; $('optRepeat').checked = o.repeatRewards;
+}
+
+/* ---- COMBAT : init & HUD ---- */
+function initBattle(level) {
+  cancelAnimationFrame(raf); paused = false; $('endBox').classList.add('hidden');
+  battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle });
+  $('hWaves').textContent = level.waves.length;
+  const bar = $('hudTeam'); bar.innerHTML = '';
+  battle.team.forEach((id) => { const c = CHARACTERS[id], el = document.createElement('div'); el.className = 'tm'; el.dataset.id = id; el.style.setProperty('--rc', RARITY[c.rarity].color);
+    el.innerHTML = `<div class="pic" style="background-image:url('${c.portrait}')"></div><div>${c.name}</div><div class="cost">💰 ${c.cost}</div>`;
+    el.onclick = () => { Audio_.init(); battle.placing = battle.placing === id ? null : id; battle.selected = null; refreshHud(); }; bar.appendChild(el); });
+  refreshHud(); lastT = performance.now(); raf = requestAnimationFrame(loop);
+}
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused) battle.update(dt); battle.draw();
+  panelT += dt; if (panelT > 0.3) { panelT = 0; if (battle.selected) renderUnitPanel(); }
+  raf = requestAnimationFrame(loop);
+}
+function refreshHud() {
+  const b = battle; if (!b) return;
+  $('hWave').textContent = b.wave; $('hCash').textContent = Math.floor(b.cash); $('hHp').textContent = b.baseHp;
+  $('bWave').disabled = b.waveActive || b.over || b.wave >= b.level.waves.length; $('bWave').textContent = b.wave === 0 ? '▶ Lancer la vague 1' : '▶ Vague suivante';
+  $('bAuto').textContent = 'Auto : ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
+  document.querySelectorAll('.tm').forEach((el) => { const c = CHARACTERS[el.dataset.id]; el.classList.toggle('sel', b.placing === el.dataset.id); el.classList.toggle('poor', b.cash < c.cost); });
+  if (b.selected) renderUnitPanel(); else $('unitPanel').classList.add('hidden');
+}
+function renderUnitPanel() {
+  const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
+  const c = CHARACTERS[u.id], st = b.stats(u), p = $('unitPanel'); p.classList.remove('hidden');
+  let h = `<h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · Dégâts ${Math.round(st.dmg)} · Portée ${Math.round(st.range)}</div><div class="paths">`;
+  for (let i = 0; i < 2; i++) {
+    const lv = u.lv[i], nxt = c.paths[i][lv], can = b.canUpgrade(u, i);
+    h += `<div class="path"><b>${c.pathNames[i]}</b><div class="dots">${Array.from({ length: MAX_LEVEL }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div>`;
+    if (!nxt) h += '<small>✔ Chemin maximum</small>';
+    else { h += `<small><b style="color:#fff;min-height:0;display:inline">${nxt.name}</b><br>${nxt.desc}</small><button class="up" data-p="${i}" ${(!can || b.cash < nxt.cost) ? 'disabled' : ''}>${can ? '⬆ ' + nxt.cost + ' 💰' : '🔒 Verrouillé'}</button>`; }
+    h += '</div>';
+  }
+  h += '</div>';
+  if (u.id === 'megumin' && b.has(u, 'explosion')) h += `<button class="abtn" id="abil" ${(u.abCd > 0 || u.exhaust > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>💥 EXPLOSION ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
+  if (u.id === 'gohan' && b.has(u, 'kamehameha')) h += `<button class="abtn kame" id="abil" ${(u.abCd > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>🌊 KAMEHAMEHA ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
+  h += `<button class="danger" id="sell" style="width:100%;margin-top:8px">Vendre (+${Math.floor(u.paid * 0.6)} 💰)</button>`;
+  p.innerHTML = h;
+  p.querySelectorAll('.up').forEach((bt) => (bt.onclick = () => { b.upgrade(u, +bt.dataset.p); }));
+  const ab = $('abil'); if (ab) ab.onclick = () => b.ability(u); $('sell').onclick = () => b.sell(u);
+}
+function endBattle(win) {
+  const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
+  if (win) {
+    Audio_.sfx('win');
+    if (!d.cleared[lv.id] || d.opts.repeatRewards) gems += LEVEL_GEMS; d.cleared[lv.id] = true;
+    const ch = CHAPTERS.find((c) => c.levels.some((l) => l.id === lv.id));
+    if (ch && ch.levels.every((l) => d.cleared[l.id]) && !d.chapterClaimed[ch.id]) { d.chapterClaimed[ch.id] = true; gems += CHAPTER_GEMS; extra = `<p>🏆 Chapitre terminé ! +${CHAPTER_GEMS} 💎</p>`; }
+    d.gems += gems; Save.save();
+  }
+  box.className = win ? 'win' : 'lose';
+  box.innerHTML = `<h1>${win ? 'VICTOIRE !' : 'DÉFAITE'}</h1>${win ? `<p style="font-size:26px">+${gems} 💎${gems ? '' : ' (déjà récupéré)'}</p>${extra}` : '<p>La base est tombée…</p>'}<button class="big" id="endBack">Retour</button>`;
+  $('endBack').onclick = () => { cancelAnimationFrame(raf); battle = null; show('story'); };
+}
+
+/* ---- CINÉMATIQUES ---- */
+function playCinematic(kind, unit, done) {
+  const el = $('cine'); el.classList.remove('hidden'); el.innerHTML = ''; let finished = false, timers = [];
+  const end = () => { if (finished) return; finished = true; timers.forEach(clearTimeout); el.classList.add('hidden'); el.innerHTML = ''; done(); };
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  const intro = (sprite, name, color, jingle) => { el.style.setProperty('--c', color); el.innerHTML = `<div class="bg" style="background:radial-gradient(circle,#2b0f4a,#050010)"></div><div class="rays"></div><img class="csprite" src="${sprite}"><div class="cname">${name}</div><div class="tip">clic : passer</div>`; Audio_.jingle(jingle); };
+  el.onclick = () => { if (kind !== 'trunks') end(); };
+  if (kind === 'explosion') {
+    intro(SPRITES.megumin.charge[0], 'EXPLOSION', '#ff5a1f', 'boom');
+    later(() => { el.innerHTML = '<img class="gif"><div class="tip">clic : passer</div>'; const im = el.querySelector('img'); let i = 0; const tick = () => { im.src = EXPLOSION_FRAMES[i % EXPLOSION_FRAMES.length]; i++; };
+      tick(); const iv = setInterval(tick, 70); timers.push(iv); Audio_.sfx('beam'); later(() => { clearInterval(iv); end(); }, 70 * 27 * 1.25); }, 1500);
+  } else if (kind === 'kame') {
+    intro(SPRITES.gohan.kame[3], 'KAMEHAMEHA', '#4fb4ff', 'kame');
+    later(() => { // utilise assets/fx/kamehameha.mp4 s'il existe, sinon animation de secours
+      const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Save.data.opts.sfx;
+      let ok = false; v.onplaying = () => { ok = true; }; v.onended = end;
+      v.onerror = () => { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1900); };
+      el.innerHTML = ''; el.appendChild(v); v.play().catch(() => {}); later(() => { if (!ok && !finished) { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1700); } }, 1200); }, 1500);
+  } else if (kind === 'trunks') {
+    el.style.setProperty('--c', '#ffe45e'); const A = SPRITES.trunks.aura; let i = 0;
+    el.innerHTML = `<div class="bg" style="background:radial-gradient(circle,#3a3a10,#050010)"></div><div class="rays"></div><img id="tg" style="position:absolute;height:55vh;image-rendering:pixelated;left:calc(50% - 22vh)" src="${A[0]}"><div class="cname" style="font-size:clamp(44px,8vw,110px)">TRUNKS ARRIVE !</div>`;
+    Audio_.jingle('kame'); const iv = setInterval(() => { i++; $('tg').src = A[i % A.length]; }, 220); timers.push(iv); later(() => { clearInterval(iv); end(); }, 2600);
+  }
+}
+
+/* ---- INIT ---- */
+function bind() {
+  document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { Audio_.init(); Audio_.sfx('click'); show(b.dataset.go); }));
+  $('pull1').onclick = () => pull(1); $('pull10').onclick = () => pull(10); $('resultClose').onclick = () => $('results').classList.add('hidden');
+  const o = () => Save.data.opts;
+  $('optMaster').oninput = (e) => { o().master = +e.target.value; Audio_.applyVolumes(); Save.save(); };
+  $('optMusic').oninput = (e) => { o().music = +e.target.value; Audio_.applyVolumes(); Save.save(); };
+  $('optSfx').oninput = (e) => { o().sfx = +e.target.value; Audio_.applyVolumes(); Save.save(); Audio_.sfx('click'); };
+  $('optRepeat').onchange = (e) => { o().repeatRewards = e.target.checked; Save.save(); };
+  $('optGems').onclick = () => { Save.data.gems += 1000; Save.save(); toast('+1000 💎'); };
+  $('optReset').onclick = () => { if (confirm('Effacer toute la progression ?')) { Save.reset(); toast('Sauvegarde réinitialisée'); renderOptions(); } };
+  $('bWave').onclick = () => { battle.startWave(); Audio_.sfx('click'); };
+  $('bSpeed').onclick = () => { battle.speed = battle.speed % 3 + 1; refreshHud(); };
+  $('bAuto').onclick = () => { battle.auto = !battle.auto; if (battle.auto && !battle.waveActive) battle.startWave(); refreshHud(); };
+  $('bQuit').onclick = () => { if (confirm('Quitter le niveau ?')) { cancelAnimationFrame(raf); battle = null; show('story'); } };
+  const cv = $('cv'), pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  cv.onmousemove = (e) => { if (battle) battle.mouse = pos(e); };
+  cv.onclick = (e) => {
+    if (!battle || battle.freeze) return; const p = pos(e); battle.mouse = p;
+    if (battle.placing) { const u = battle.place(battle.placing, p.x, p.y); if (u) { battle.placing = null; battle.selected = u; refreshHud(); } else toast(battle.cash < CHARACTERS[battle.placing].cost ? 'Pas assez de 💰' : 'Emplacement invalide'); return; }
+    const hit = battle.units.filter((u) => Math.hypot(u.x - p.x, u.y - 30 - p.y) < 50).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    battle.selected = hit || null; refreshHud();
+  };
+  cv.oncontextmenu = (e) => { e.preventDefault(); if (battle) { battle.placing = null; battle.selected = null; refreshHud(); } };
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && battle) { battle.placing = null; battle.selected = null; refreshHud(); } if (e.key === ' ' && battle && !battle.waveActive) { e.preventDefault(); battle.startWave(); } });
+  document.body.addEventListener('pointerdown', () => { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { once: false });
+  $('mc1').src = SPRITES.megumin.idle[0]; $('mc2').src = SPRITES.gohan.idle[0];
+}
+Save.load(); Img.preload(); bind(); show('menu');

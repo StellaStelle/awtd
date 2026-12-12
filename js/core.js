@@ -1,0 +1,97 @@
+/* ==========  SAUVEGARDE, IMAGES, AUDIO  ========== */
+const Save = {
+  key: 'awtd_save_v1',
+  data: null,
+  defaults() { return { gems: 1000, owned: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
+  load() {
+    try { this.data = Object.assign(this.defaults(), JSON.parse(localStorage.getItem(this.key) || '{}')); } catch (e) { this.data = this.defaults(); }
+    this.data.opts = Object.assign(this.defaults().opts, this.data.opts);
+  },
+  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {} },
+  reset() { this.data = this.defaults(); this.save(); },
+};
+
+const Img = {
+  cache: {},
+  get(src) {
+    if (!this.cache[src]) { const i = new Image(); i.src = src; this.cache[src] = i; }
+    return this.cache[src];
+  },
+  preload() {
+    const walk = (o) => { for (const k in o) { const v = o[k]; if (typeof v === 'string') this.get(v); else if (Array.isArray(v)) v.forEach((s) => this.get(s)); else if (v && typeof v === 'object') walk(v); } };
+    walk(SPRITES); EXPLOSION_FRAMES.forEach((s) => this.get(s));
+  },
+};
+
+/* Audio synthétisé (WebAudio) – aucun fichier requis */
+const Audio_ = {
+  ctx: null, musicGain: null, sfxGain: null, master: null, musicTimer: null, step: 0, scene: null,
+  init() {
+    if (this.ctx) return;
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    this.ctx = new C();
+    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
+    this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.master);
+    this.applyVolumes();
+  },
+  applyVolumes() {
+    if (!this.ctx) return; const o = Save.data.opts;
+    this.master.gain.value = o.master; this.musicGain.gain.value = o.music * 0.5; this.sfxGain.gain.value = o.sfx;
+  },
+  tone(freq, dur, type = 'square', vol = 0.15, when = 0, dest = null, slideTo = null) {
+    if (!this.ctx) return; const t = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || this.sfxGain); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol = 0.3, when = 0, lp = 1200) {
+    if (!this.ctx) return; const t = this.ctx.currentTime + when;
+    const n = Math.floor(this.ctx.sampleRate * dur), b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = this.ctx.createBufferSource(); s.buffer = b; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp;
+    const g = this.ctx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(this.sfxGain); s.start(t);
+  },
+  sfx(name) {
+    if (!this.ctx) return;
+    switch (name) {
+      case 'click': this.tone(660, 0.06, 'square', 0.08); break;
+      case 'place': this.tone(300, 0.1, 'triangle', 0.2); this.tone(450, 0.1, 'triangle', 0.2, 0.08); break;
+      case 'upgrade': [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, 'square', 0.1, i * 0.07)); break;
+      case 'hit': this.tone(220, 0.06, 'sawtooth', 0.06, 0, null, 120); break;
+      case 'kiki': this.tone(900, 0.08, 'sine', 0.08, 0, null, 500); break;
+      case 'beam': this.tone(300, 0.5, 'sawtooth', 0.12, 0, null, 900); this.noise(0.4, 0.15); break;
+      case 'water': this.tone(700, 0.25, 'sine', 0.12, 0, null, 1200); break;
+      case 'potion': this.tone(500, 0.2, 'triangle', 0.12, 0, null, 200); break;
+      case 'boom': this.noise(0.9, 0.6, 0, 700); this.tone(70, 0.8, 'sawtooth', 0.4, 0, null, 25); break;
+      case 'stun': this.tone(180, 0.25, 'square', 0.15, 0, null, 90); break;
+      case 'lose': [400, 330, 260, 200].forEach((f, i) => this.tone(f, 0.25, 'sawtooth', 0.15, i * 0.18)); break;
+      case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, 0.2, 'square', 0.12, i * 0.12)); break;
+      case 'gacha': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.15, i * 0.09)); break;
+      case 'lr': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { this.tone(f, 0.4, 'square', 0.12, i * 0.1); this.tone(f / 2, 0.4, 'triangle', 0.12, i * 0.1); }); break;
+    }
+  },
+  jingle(kind) { // jingle d'ultime
+    if (!this.ctx) return;
+    const notes = kind === 'kame' ? [330, 392, 494, 587, 784, 988] : [294, 392, 440, 587, 698, 880, 1175];
+    notes.forEach((f, i) => { this.tone(f, 0.28, 'square', 0.13, i * 0.1); this.tone(f * 1.5, 0.28, 'triangle', 0.07, i * 0.1); });
+    this.noise(0.5, 0.2, notes.length * 0.1, 3000);
+  },
+  music(scene) {
+    this.want = scene;
+    if (!this.ctx || this.scene === scene) return; this.scene = scene; clearInterval(this.musicTimer); this.step = 0;
+    if (!scene) return;
+    const menu = [[0, 4, 7, 12, 7, 4, 0, 7], [-3, 0, 4, 9, 4, 0, -3, 4], [-5, -1, 2, 7, 2, -1, -5, 2], [-7, -3, 0, 5, 0, -3, -7, 0]];
+    const battle = [[0, 0, 7, 0, 3, 0, 7, 3], [-2, -2, 5, -2, 1, -2, 5, 1], [-4, -4, 3, -4, 0, -4, 3, 0], [-5, -5, 2, -5, -1, -5, 2, -1]];
+    const pat = scene === 'battle' ? battle : menu, bpm = scene === 'battle' ? 150 : 100;
+    this.musicTimer = setInterval(() => {
+      if (!this.ctx || this.ctx.state === 'suspended') return;
+      const bar = pat[Math.floor(this.step / 8) % pat.length], n = bar[this.step % 8];
+      const f = 220 * Math.pow(2, n / 12);
+      this.tone(f, 0.28, scene === 'battle' ? 'sawtooth' : 'triangle', 0.18, 0, this.musicGain);
+      if (this.step % 8 === 0) this.tone(f / 2, 0.9, 'sine', 0.3, 0, this.musicGain);
+      this.step++;
+    }, 60000 / bpm / 2);
+  },
+};

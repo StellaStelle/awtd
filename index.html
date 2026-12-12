@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWTD – Anime Wars Tower Defense</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="gembar" class="hidden">💎 <span id="gems">0</span></div>
+
+  <!-- MENU -->
+  <section id="menu" class="screen active">
+    <div class="logo">AWTD<small>Anime Wars Tower Defense</small></div>
+    <div class="menu-chars"><img id="mc1" alt=""><img id="mc2" alt=""></div>
+    <div class="menu-btns">
+      <button class="big" data-go="story">⚔️ Story</button>
+      <button class="big" data-go="team">👥 Team</button>
+      <button class="big" data-go="summon">✨ Summon</button>
+      <button class="big" data-go="options">⚙️ Options</button>
+    </div>
+    <p class="hint">Clique n'importe où pour activer le son.</p>
+  </section>
+
+  <!-- STORY -->
+  <section id="story" class="screen">
+    <header><button class="back" data-go="menu">◀ Retour</button><h2>Histoire</h2></header>
+    <div id="chapters"></div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="team" class="screen">
+    <header><button class="back" data-go="menu">◀ Retour</button><h2>Équipe</h2></header>
+    <div class="team-wrap">
+      <div class="panel"><h3>Inventaire</h3><div id="inventory" class="grid"></div><p id="invEmpty" class="muted hidden">Aucun personnage. Va invoquer dans « Summon » !</p></div>
+      <div class="panel"><h3>Équipe <span id="teamCount" class="muted"></span></h3><div id="slots"></div><p class="muted">Clique sur un personnage pour l'ajouter, clique sur un emplacement pour le retirer (ou glisse-dépose).</p></div>
+    </div>
+  </section>
+
+  <!-- SUMMON -->
+  <section id="summon" class="screen">
+    <header><button class="back" data-go="menu">◀ Retour</button><h2>Invocation</h2></header>
+    <div class="banner">
+      <div class="banner-art"><img id="bn1" alt=""><img id="bn2" alt=""></div>
+      <div class="banner-info">
+        <h3>Bannière Test</h3>
+        <p>Personnages à l'affiche : <b>Megumin</b> & <b>Mirai Gohan</b> (LR)</p>
+        <div class="rates"><span class="r-R">R 50%</span><span class="r-SR">SR 24%</span><span class="r-SSR">SSR 5%</span><span class="r-LR">LR 1%</span></div>
+        <p class="muted">Pity : <b id="pity">0</b> / 50 (LR garanti)</p>
+        <div class="pull-btns"><button class="big gold" id="pull1">Invoquer ×1<br><small>💎 100</small></button><button class="big gold" id="pull10">Invoquer ×10<br><small>💎 900</small></button></div>
+      </div>
+    </div>
+    <div id="results" class="hidden"><div id="resultGrid"></div><button class="big" id="resultClose">OK</button></div>
+  </section>
+
+  <!-- OPTIONS -->
+  <section id="options" class="screen">
+    <header><button class="back" data-go="menu">◀ Retour</button><h2>Options</h2></header>
+    <div class="panel opt">
+      <label>Volume général <input type="range" id="optMaster" min="0" max="1" step="0.05"></label>
+      <label>Musique <input type="range" id="optMusic" min="0" max="1" step="0.05"></label>
+      <label>Effets sonores <input type="range" id="optSfx" min="0" max="1" step="0.05"></label>
+      <label class="chk"><input type="checkbox" id="optRepeat"> Récompenses répétables (mode test)</label>
+      <div class="row"><button id="optGems">+1000 💎 (test)</button><button id="optReset" class="danger">Réinitialiser la sauvegarde</button></div>
+    </div>
+  </section>
+
+  <!-- COMBAT -->
+  <section id="battle" class="screen">
+    <div id="stage">
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <div id="hudTop">
+        <div class="pill">🌊 Vague <b id="hWave">0</b>/<span id="hWaves">0</span></div>
+        <div class="pill">💰 <b id="hCash">0</b></div>
+        <div class="pill">❤️ <b id="hHp">0</b></div>
+        <button id="bWave">▶ Vague suivante</button>
+        <button id="bSpeed">⏩ x1</button>
+        <button id="bAuto">Auto : OFF</button>
+        <button id="bQuit">✖ Quitter</button>
+      </div>
+      <div id="hudTeam"></div>
+      <div id="unitPanel" class="hidden"></div>
+      <div id="endBox" class="hidden"></div>
+    </div>
+  </section>
+</div>
+
+<!-- CINÉMATIQUES -->
+<div id="cine" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
