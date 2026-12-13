@@ -80,15 +80,21 @@ function addTeam(id) {
 }
 
 /* ---- SUMMON ---- */
-function renderSummon() { $('pity').textContent = Save.data.pity; $('bn1').src = SPRITES.megumin.portrait; $('bn2').src = SPRITES.gohan.portrait; $('gems').textContent = Save.data.gems; }
+const bannerAvail = () => Object.keys(RARITY).filter((k) => BANNER_TEST.pools[k].length);
+function renderSummon() {
+  $('pity').textContent = Save.data.pity; $('gems').textContent = Save.data.gems;
+  $('bn1').src = SPRITES.megumin.portrait; $('bn2').src = SPRITES.gohan.portrait; $('bn3').src = SPRITES.bulma.portrait;
+  const av = bannerAvail(), tot = av.reduce((t, k) => t + RARITY[k].rate, 0);
+  $('rates').innerHTML = av.map((k) => `<span class="r-${k}">${k} ${(RARITY[k].rate / tot * 100).toFixed(1)}%</span>`).join('');
+  const none = Object.keys(RARITY).filter((k) => !BANNER_TEST.pools[k].length);
+  $('ratesNote').textContent = none.length ? `${none.join(' / ')} : aucun personnage sur cette bannière pour l'instant (taux répartis sur les raretés disponibles).` : '';
+}
 function rollOne() {
-  const d = Save.data; d.pity++; let rar;
-  if (d.pity >= PITY_LR) rar = 'LR';
-  else { const tot = Object.values(RARITY).reduce((s, r) => s + r.rate, 0); let x = Math.random() * tot; rar = 'R'; for (const k in RARITY) { x -= RARITY[k].rate; if (x <= 0) { rar = k; break; } } }
-  let pool = BANNER_TEST.pools[rar];
-  if (!pool.length) { rar = 'LR'; pool = BANNER_TEST.pools.LR; } // seuls des LR existent pour l'instant => 100% de tomber dessus
+  const d = Save.data; d.pity++; let rar; const av = bannerAvail();
+  if (d.pity >= PITY_LR && BANNER_TEST.pools.LR.length) rar = 'LR';
+  else { const tot = av.reduce((t, k) => t + RARITY[k].rate, 0); let x = Math.random() * tot; rar = av[av.length - 1]; for (const k of av) { x -= RARITY[k].rate; if (x <= 0) { rar = k; break; } } }
   if (rar === 'LR') d.pity = 0;
-  const id = pool[Math.floor(Math.random() * pool.length)]; const isNew = !d.owned[id]; d.owned[id] = (d.owned[id] || 0) + 1; return { id, rar, isNew };
+  const pool = BANNER_TEST.pools[rar], id = pool[Math.floor(Math.random() * pool.length)]; const isNew = !d.owned[id]; d.owned[id] = (d.owned[id] || 0) + 1; return { id, rar, isNew };
 }
 function pull(n) {
   Audio_.init(); const cost = SUMMON_COST[n], d = Save.data;
@@ -111,12 +117,12 @@ function renderOptions() {
 /* ---- COMBAT : init & HUD ---- */
 function initBattle(level) {
   cancelAnimationFrame(raf); paused = false; $('endBox').classList.add('hidden');
-  battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle, reward: (n) => { Save.data.gems += n; Save.save(); toast('+' + n + ' 💎'); } });
+  battle = new Battle($('cv'), level, Save.data.team, { change: refreshHud, cinematic: playCinematic, end: endBattle, shenron: showShenron, reward: (n) => { Save.data.gems += n; Save.save(); toast('+' + n + ' 💎'); } });
   $('hWaves').textContent = level.infinite ? '∞' : level.waves.length;
   const bar = $('hudTeam'); bar.innerHTML = '';
   battle.team.forEach((id) => { const c = CHARACTERS[id], el = document.createElement('div'); el.className = 'tm'; el.dataset.id = id; el.style.setProperty('--rc', RARITY[c.rarity].color);
-    el.innerHTML = `<div class="pic" style="background-image:url('${c.portrait}')"></div><div>${c.name}</div><div class="cost">💰 ${c.cost}</div>`;
-    el.onclick = () => { Audio_.init(); battle.placing = battle.placing === id ? null : id; battle.selected = null; refreshHud(); }; bar.appendChild(el); });
+    el.innerHTML = `<div class="pic" style="background-image:url('${c.portrait}')"></div><div>${c.name}</div><div class="cost">💰 ${c.cost}</div><span class="cnt">0/${c.maxPlace}</span>`;
+    el.onclick = () => { Audio_.init(); if (!battle.canPlaceMore(id)) { toast(`Limite atteinte : ${battle.maxPlaceOf(id)} ${c.name} maximum`); return; } battle.placing = battle.placing === id ? null : id; battle.selected = null; refreshHud(); }; bar.appendChild(el); });
   fitStage(); refreshHud(); lastT = performance.now(); raf = requestAnimationFrame(loop); checkOrientation();
 }
 function loop(now) {
@@ -130,10 +136,21 @@ function refreshHud() {
   $('hWave').textContent = b.wave; $('hCash').textContent = Math.floor(b.cash); $('hHp').textContent = b.baseHp;
   refreshWaveBtn();
   $('bAuto').textContent = 'Auto ' + (b.auto ? 'ON' : 'OFF'); $('bSpeed').textContent = '⏩ x' + b.speed;
-  document.querySelectorAll('.tm').forEach((el) => { const c = CHARACTERS[el.dataset.id]; el.classList.toggle('sel', b.placing === el.dataset.id); el.classList.toggle('poor', b.cash < c.cost); });
+  document.querySelectorAll('.tm').forEach((el) => { const id = el.dataset.id, c = CHARACTERS[id], n = b.placedOf(id), mx = b.maxPlaceOf(id); el.classList.toggle('sel', b.placing === id); el.classList.toggle('poor', b.cash < c.cost); el.classList.toggle('maxed', n >= mx); el.querySelector('.cnt').textContent = n + '/' + mx; });
+  refreshExtras();
   if (b.selected) renderUnitPanel(); else $('unitPanel').classList.add('hidden');
 }
+function refreshExtras() { // Dragon Balls collectées + effets des vœux de Shenron
+  const b = battle; if (!b) return; const row = $('dbRow');
+  const hunter = b.team.some((id) => CHARACTERS[id].farm), show = hunter || b.balls.size > 0;
+  row.classList.toggle('hidden', !show);
+  if (!row.dataset.built) { row.innerHTML = SPRITES.fx.dballs.map((src, i) => `<img src="${src}" data-n="${i + 1}" alt="">`).join(''); row.dataset.built = '1'; }
+  row.querySelectorAll('img').forEach((im) => im.classList.toggle('on', b.balls.has(+im.dataset.n)));
+  const parts = []; if (b.wishDmg > 0) parts.push('⚔️ +' + Math.round(b.wishDmg * 100) + '%'); if (b.enemyStun > 0) parts.push('❄️ ' + Math.ceil(b.enemyStun) + 's');
+  $('hBuff').textContent = parts.join('  '); $('hBuff').classList.toggle('hidden', !parts.length);
+}
 function refreshWaveBtn() {
+  refreshExtras();
   const b = battle, bt = $('bWave'); if (!b) return; const last = b.wave >= b.waveCount();
   if (b.over || last) { bt.disabled = true; bt.textContent = last ? 'Dernière vague' : '▶ Vague suiv.'; }
   else if (!b.waveActive) { bt.disabled = false; bt.textContent = b.wave === 0 ? '▶ Vague 1' : '▶ Vague ' + (b.wave + 1); }
@@ -143,7 +160,9 @@ function refreshWaveBtn() {
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
   const c = CHARACTERS[u.id], st = b.stats(u), p = $('unitPanel'); p.classList.remove('hidden');
-  let h = `<h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · Dégâts ${Math.round(st.dmg)} · Portée ${Math.round(st.range)}</div><div class="paths">`;
+  let info = `Dégâts ${Math.round(st.dmg)} · Portée ${Math.round(st.range)}`;
+  if (c.farm) { const f = b.farmStats(u); info = `💰 ${f.wave}/manche` + (f.tick ? ` · ${f.tick}/10 s (dans ${Math.ceil(u.farmT)} s)` : '') + (b.has(u, 'dragonballs') ? ` · 🐉 ${b.balls.size}/7` : ''); }
+  let h = `<h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · ${info}</div><div class="paths">`;
   for (let i = 0; i < 2; i++) {
     const lv = u.lv[i], nxt = c.paths[i][lv], can = b.canUpgrade(u, i);
     h += `<div class="path"><b>${c.pathNames[i]}</b><div class="dots">${Array.from({ length: MAX_LEVEL }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -213,6 +232,24 @@ function playCinematic(kind, unit, done) {
   }
 }
 
+/* ---- SHENRON ---- */
+function showShenron(done) {
+  const el = $('shenron'), box = el.querySelector('.sh-box'); el.classList.remove('hidden'); Audio_.jingle('kame'); Audio_.sfx('boom');
+  const finish = (kind, id) => { el.classList.add('hidden'); done(kind, id); toast('Ton vœu est exaucé !'); };
+  const step1 = () => {
+    box.innerHTML = `<h2>SHENRON</h2><p>« Je peux exaucer un vœu. Parle ! »</p><div class="sh-btns">
+      <button data-w="dmg"><b>⚔️ +${Math.round(WISH_DMG * 100)}% de dégâts</b><small>Permanent, sur toutes les tours (même les futures)</small></button>
+      <button data-w="stun"><b>❄️ Stun des ennemis</b><small>Tous les ennemis immobilisés ${WISH_STUN} s</small></button>
+      <button data-w="slot"><b>➕ +1 placement maximum</b><small>Pour la tour de ton choix</small></button></div>`;
+    box.querySelectorAll('button').forEach((bt) => (bt.onclick = () => { if (bt.dataset.w === 'slot') step2(); else finish(bt.dataset.w); }));
+  };
+  const step2 = () => {
+    box.innerHTML = `<h2>SHENRON</h2><p>Quelle tour pourra être placée une fois de plus ?</p><div class="sh-btns">${battle.team.map((id) => `<button data-id="${id}"><b>${CHARACTERS[id].name}</b><small>${battle.placedOf(id)} placé(s) · max ${battle.maxPlaceOf(id)} → ${battle.maxPlaceOf(id) + 1}</small></button>`).join('')}</div><button class="sh-back" style="margin-top:8px">◀ Retour</button>`;
+    box.querySelectorAll('.sh-btns button').forEach((bt) => (bt.onclick = () => finish('slot', bt.dataset.id))); box.querySelector('.sh-back').onclick = step1;
+  };
+  step1();
+}
+
 /* ---- INIT ---- */
 function bind() {
   document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { Audio_.init(); Audio_.sfx('click'); show(b.dataset.go); }));
@@ -234,7 +271,7 @@ function bind() {
   cv.addEventListener('pointerdown', (e) => { if (!battle) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} battle.mouse = pos(e); });
   cv.addEventListener('pointerup', (e) => {
     if (!battle || battle.freeze) return; const p = pos(e); battle.mouse = p;
-    if (battle.placing) { const u = battle.place(battle.placing, p.x, p.y); if (u) { battle.placing = null; battle.selected = u; refreshHud(); } else toast(battle.cash < CHARACTERS[battle.placing].cost ? 'Pas assez de 💰' : 'Emplacement invalide'); return; }
+    if (battle.placing) { const u = battle.place(battle.placing, p.x, p.y); if (u) { battle.placing = null; battle.selected = u; refreshHud(); } else toast(!battle.canPlaceMore(battle.placing) ? 'Limite de placements atteinte' : battle.cash < CHARACTERS[battle.placing].cost ? 'Pas assez de 💰' : 'Emplacement invalide'); return; }
     const R = e.pointerType === 'touch' ? 70 : 50;
     const hit = battle.units.filter((u) => Math.hypot(u.x - p.x, u.y - 30 - p.y) < R).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     battle.selected = hit || null; refreshHud();

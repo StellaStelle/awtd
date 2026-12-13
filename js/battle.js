@@ -13,6 +13,7 @@ class Battle {
     // chemin
     this.pts = level.path.map((p) => ({ x: p[0], y: p[1] })); this.segs = []; this.total = 0;
     for (let i = 0; i < this.pts.length - 1; i++) { const a = this.pts[i], b = this.pts[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y); this.segs.push({ a, b, l, s: this.total }); this.total += l; }
+    this.balls = new Set(); this.wishDmg = 0; this.enemyStun = 0; this.extraPlace = {}; this.rounds = 0; this.pendingShenron = false;
     this.uid = 1;
   }
   posAt(d) {
@@ -35,8 +36,9 @@ class Battle {
   /* ---- unités ---- */
   stats(u) {
     const c = CHARACTERS[u.id]; const s = { dmg: c.base.dmg, range: c.base.range, cd: c.base.cd };
-    for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) { const m = c.paths[p][i].mods; if (m.dmg) s.dmg *= m.dmg; if (m.range) s.range += m.range; if (m.cd) s.cd *= m.cd; }
+    for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) { const m = c.paths[p][i].mods || {}; if (m.dmg) s.dmg *= m.dmg; if (m.range) s.range += m.range; if (m.cd) s.cd *= m.cd; }
     if (this.has(u, 'masenko')) s.range += 90;
+    s.dmg *= 1 + this.wishDmg;
     if (u.buff > 0) s.dmg *= 1.25; if (u.weak > 0) s.dmg *= 0.6; if (u.half > 0) s.dmg *= 0.5;
     return s;
   }
@@ -48,9 +50,12 @@ class Battle {
     return true;
   }
   upCost(u, p) { return CHARACTERS[u.id].paths[p][u.lv[p]].cost; }
+  maxPlaceOf(id) { return CHARACTERS[id].maxPlace + (this.extraPlace[id] || 0); }
+  placedOf(id) { return this.units.filter((u) => u.id === id).length; }
+  canPlaceMore(id) { return this.placedOf(id) < this.maxPlaceOf(id); }
   place(id, x, y) {
-    const c = CHARACTERS[id]; if (this.cash < c.cost || !this.canPlace(x, y)) return false;
-    this.cash -= c.cost; const u = { uid: this.uid++, id, x, y, lv: [0, 0], paid: c.cost, t: { a: 0.3, b: 2, c: 3, d: 2 }, stun: 0, weak: 0, buff: 0, half: 0, exhaust: 0, abCd: 0, anim: null, face: 1, barrage: null, aq: null, tr: false };
+    const c = CHARACTERS[id]; if (!this.canPlaceMore(id) || this.cash < c.cost || !this.canPlace(x, y)) return false;
+    this.cash -= c.cost; const u = { uid: this.uid++, id, x, y, lv: [0, 0], paid: c.cost, t: { a: 0.3, b: 2, c: 3, d: 2 }, stun: 0, weak: 0, buff: 0, half: 0, exhaust: 0, abCd: 0, anim: null, face: 1, barrage: null, aq: null, tr: false, farmT: 10 };
     this.units.push(u); Audio_.sfx('place'); this.hooks.change(); return u;
   }
   upgrade(u, p) {
@@ -72,6 +77,7 @@ class Battle {
   canSkip() { return this.waveActive && this.waveT >= SKIP_AFTER && this.wave < this.waveCount() && !this.over; }
   startWave() { // lance la vague suivante ; pendant une vague en cours, possible seulement après SKIP_AFTER secondes
     if (this.over || this.wave >= this.waveCount() || (this.waveActive && !this.canSkip())) return;
+    if (this.waveActive) this.roundEnd(); // la manche en cours est passée : elle compte comme terminée
     const w = this.waveDef(this.wave), base = this.waveActive ? this.spawnT : 0; if (!this.waveActive) this.spawnT = 0;
     let t = base + 0.2; for (const g of w) for (let i = 0; i < g.n; i++) { this.spawnQ.push({ at: t, g }); t += g.gap; }
     this.waveT = 0; this.waveActive = true; this.wave++; this.hooks.change();
@@ -122,6 +128,8 @@ class Battle {
     this.shake = Math.max(0, this.shake - rdt * 2); this.flash = Math.max(0, this.flash - rdt * 1.5);
     for (let i = this.timers.length - 1; i >= 0; i--) { const tm = this.timers[i]; tm.t -= rdt; if (tm.t <= 0) { this.timers.splice(i, 1); tm.f(); } }
     if (this.freeze) return;
+    if (this.pendingShenron) { this.pendingShenron = false; this.summonShenron(); return; }
+    if (this.enemyStun > 0) this.enemyStun = Math.max(0, this.enemyStun - dt);
     this.t += dt; if (this.waveActive) this.waveT += dt;
     // spawn
     if (this.spawnQ.length) { this.spawnT += dt; while (this.spawnQ.length && this.spawnQ[0].at <= this.spawnT) this.spawn(this.spawnQ.shift().g); }
@@ -130,8 +138,8 @@ class Battle {
       if (e.hp <= 0) continue; e.hit = Math.max(0, e.hit - dt);
       if (e.slow > 0) e.slow -= dt;
       for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps, '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
-      e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y;
-      if (e.type === 'boss') { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
+      if (this.enemyStun <= 0) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
+      if (e.type === 'boss' && this.enemyStun <= 0) { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
       if (e.d >= this.total) { e.hp = 0; e.leaked = true; this.baseHp -= e.type === 'boss' ? 10 : 1; this.shake = 0.4; this.hooks.change(); }
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0 && !e.leaked ? true : false);
@@ -142,7 +150,7 @@ class Battle {
     for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
-      this.waveActive = false;
+      this.waveActive = false; this.roundEnd();
       if (this.level.infinite) { const due = Math.floor(this.wave / 15) - this.awarded; if (due > 0) { this.awarded += due; this.earned += due * 100; this.hooks.reward(due * 100); this.float(W / 2, 150, `🎁 +${due * 100} 💎 (vague ${Math.floor(this.wave / 15) * 15})`, '#7fe9ff'); } }
       const bonus = 60 + this.wave * 15; this.cash += bonus; this.float(W / 2, 110, `Vague ${this.wave} terminée  +${bonus}$`, '#9dff9d');
       if (this.wave >= this.waveCount()) { this.over = true; setTimeout(() => this.hooks.end(true), 900); }
@@ -150,6 +158,46 @@ class Battle {
       this.hooks.change();
     }
     if (this.baseHp <= 0 && !this.over) { this.over = true; this.baseHp = 0; Audio_.sfx('lose'); setTimeout(() => this.hooks.end(false), 700); this.hooks.change(); }
+  }
+  /* ---- Bulma : économie, Dragon Balls, Shenron ---- */
+  farmStats(u) {
+    const c = CHARACTERS[u.id], f = { tick: 0, wave: c.farmBase ? c.farmBase.wave : 0 };
+    if (u.lv[0] > 0) f.tick = c.paths[0][u.lv[0] - 1].tick || 0;
+    if (u.lv[1] > 0) f.wave = c.paths[1][u.lv[1] - 1].wave || f.wave;
+    return f;
+  }
+  gain(u, n) {
+    this.cash += n; this.float(u.x + rnd(-10, 10), u.y - 100, '+' + n + '💰', '#ffe36e'); this.fx.push({ k: 'coin', x: u.x, y: u.y - 70, t: 0, d: 0.7 });
+    u.anim = { n: 'cheer', t: 0, d: 0.5 }; Audio_.sfx('coin'); this.hooks.change();
+  }
+  updateFarm(u, dt) {
+    const f = this.farmStats(u); if (f.tick <= 0) return;
+    u.farmT -= dt; if (u.farmT <= 0) { u.farmT += 10; this.gain(u, f.tick); }
+  }
+  roundEnd() { // une manche vient de se terminer (fin naturelle ou passée avec le skip)
+    this.rounds++;
+    for (const u of this.units) {
+      if (!CHARACTERS[u.id].farm || u.stun > 0) continue;
+      const f = this.farmStats(u); if (f.wave > 0) this.gain(u, f.wave);
+      if (this.has(u, 'dragonballs') && Math.random() < 0.5) this.findBall(u);
+    }
+  }
+  findBall(u) {
+    const missing = [1, 2, 3, 4, 5, 6, 7].filter((n) => !this.balls.has(n)); if (!missing.length) return;
+    const n = missing[Math.floor(Math.random() * missing.length)]; this.balls.add(n);
+    this.float(u.x, u.y - 130, `Dragon Ball ${n}★`, '#ffb347'); this.fx.push({ k: 'ball', x: u.x, y: u.y - 90, n, t: 0, d: 1.5 }); Audio_.sfx('lr');
+    if (this.balls.size >= 7) this.summonShenron(); this.hooks.change();
+  }
+  summonShenron() {
+    if (this.freeze) { this.pendingShenron = true; return; }
+    this.freeze = true; Audio_.sfx('boom');
+    this.hooks.shenron((kind, id) => this.applyWish(kind, id));
+  }
+  applyWish(kind, id) {
+    if (kind === 'dmg') { this.wishDmg += WISH_DMG; this.float(W / 2, 200, `⚔️ +${Math.round(this.wishDmg * 100)}% dégâts (permanent)`, '#ffb347'); }
+    else if (kind === 'stun') { this.enemyStun = WISH_STUN; this.float(W / 2, 200, `❄️ Ennemis stun ${WISH_STUN}s`, '#9be7ff'); }
+    else if (kind === 'slot') { this.extraPlace[id] = (this.extraPlace[id] || 0) + 1; this.float(W / 2, 200, `➕ ${CHARACTERS[id].name} : ${this.maxPlaceOf(id)} placements max`, '#9dff9d'); }
+    this.balls.clear(); this.freeze = false; Audio_.sfx('win'); this.hooks.change();
   }
   bossAttack(e) {
     const cand = this.units.filter((u) => u.exhaust <= 0 && u.stun <= 0); if (!cand.length) return;
@@ -164,6 +212,7 @@ class Battle {
     // Aqua agit même si Megumin est stun/épuisée
     if (u.aq) this.updateAqua(u, dt);
     if (u.stun > 0 || u.exhaust > 0) return;
+    if (CHARACTERS[u.id].farm) { this.updateFarm(u, dt); return; }
     for (const k of ['a', 'b', 'c', 'd']) u.t[k] -= dt;
     const s = this.stats(u);
     const face = (tg) => { if (tg) u.face = tg.x >= u.x ? 1 : -1; };

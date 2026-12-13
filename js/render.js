@@ -1,5 +1,5 @@
 /* ==========  RENDU  ========== */
-const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5 };
+const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75 };
 function spr(ctx, src, x, y, scale, flip = 1, alpha = 1) { // pieds ancrés en (x,y)
   const im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
   const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
@@ -9,6 +9,7 @@ const frame = (arr, t, d) => arr[Math.min(arr.length - 1, Math.floor((t / d) * a
 
 Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
+  if (u.id === 'bulma') return idle;
   if (u.id === 'megumin') {
     if (u.exhaust > 0) return S.down[0]; if (u.stun > 0) return S.stun[0];
     if (a) return a.n === 'melee' ? frame(S.melee, a.t, a.d) : a.n === 'throw' ? frame(S.throw, a.t, a.d) : S.charge[0];
@@ -29,10 +30,18 @@ Battle.prototype.drawUnit = function (ctx, u) {
     if (u.stun > 0) { spr(ctx, SPRITES.gohan.down[0], u.x, u.y, SC.gohan, dir); return; }
     const tf = (a && a.n === 'pairmas') ? frame(T.pairmas, a.t, a.d) : (a && a.n === 'pairkiki') ? frame(T.pairkiki, a.t, a.d) : T.idle[Math.floor(tm * 4 + 2) % 4];
     spr(ctx, tf, u.x - 22 * dir, u.y, SC.trunks, dir); spr(ctx, this.unitFrame(u, tm), u.x + 12 * dir, u.y, sc, dir);
-  } else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
+  } else if (u.id === 'bulma') this.drawBulma(ctx, u, tm, sc, dir);
+  else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
   if (u.stun > 0 || u.exhaust > 0) { ctx.fillStyle = '#ffe36e'; ctx.font = '700 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫 ' + Math.ceil(u.stun || u.exhaust) + 's', u.x, u.y - 100); }
   if (u.weak > 0) { ctx.fillStyle = '#ff9bd0'; ctx.font = '700 14px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('▼ -40%', u.x, u.y - 100); }
   const t = this.ups(u); if (t > 0) { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(u.x - 20, u.y + 8, 40, 12); ctx.fillStyle = '#ffd45e'; ctx.font = '700 11px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText(u.lv[0] + ' | ' + u.lv[1], u.x, u.y + 18); }
+};
+Battle.prototype.drawBulma = function (ctx, u, tm, sc, dir) {
+  const S = SPRITES.bulma, a = u.anim && u.anim.n === 'cheer' ? u.anim : null, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 12 : 0;
+  if (this.has(u, 'capsule')) spr(ctx, S.capsule, u.x + 64, u.y - 2, 0.95, 1); // la Capsule Corp à côté d'elle
+  if (u.stun > 0) { spr(ctx, S.down[0], u.x, u.y, sc, dir); return; }
+  if (this.has(u, 'moto')) { const bob = Math.sin(tm * 4 + u.uid) * 2.5; spr(ctx, S.moto, u.x, u.y - 6 - bob - hop, 1.05, 1); return; }
+  spr(ctx, a ? frame(S.cheer, a.t, a.d) : S.idle[Math.floor(tm * 1.6) % S.idle.length], u.x, u.y - hop, sc, dir);
 };
 Battle.prototype.drawEnemy = function (ctx, e) {
   const T = ENEMY_TYPES[e.type], r = T.size, bob = Math.sin(performance.now() / 120 + e.id) * 2;
@@ -46,6 +55,7 @@ Battle.prototype.drawEnemy = function (ctx, e) {
   if (e.type === 'boss') { ctx.fillStyle = '#ffd45e'; ctx.beginPath(); ctx.moveTo(-r * .7, -r); ctx.lineTo(-r * .45, -r * 1.5); ctx.lineTo(-r * .15, -r); ctx.lineTo(0, -r * 1.6); ctx.lineTo(r * .15, -r); ctx.lineTo(r * .45, -r * 1.5); ctx.lineTo(r * .7, -r); ctx.closePath(); ctx.fill(); }
   ctx.restore();
   if (e.p > 0) { ctx.fillStyle = '#ff9d2e'; ctx.font = '700 13px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('⚡P' + e.p, e.x, e.y - r - 16); }
+  if (this.enemyStun > 0) { ctx.fillStyle = 'rgba(120,210,255,.38)'; ctx.beginPath(); ctx.arc(e.x, e.y, r + 3, 0, 7); ctx.fill(); ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫', e.x, e.y - r - 26); }
   const w = r * 2 + 8; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - w / 2, e.y - r - 11, w, 5); ctx.fillStyle = e.type === 'boss' ? '#ff4d6d' : '#5de35d'; ctx.fillRect(e.x - w / 2, e.y - r - 11, w * Math.max(0, e.hp / e.max), 5);
   if (e.burn.length) { ctx.font = '12px sans-serif'; ctx.fillText('🔥', e.x + r, e.y - r); } if (e.slow > 0) { ctx.font = '12px sans-serif'; ctx.fillText('💧', e.x - r - 6, e.y - r); }
 };
@@ -80,6 +90,8 @@ Battle.prototype.drawFx = function (ctx, f) {
   const k = f.t / f.d;
   if (f.k === 'ring') { ctx.strokeStyle = f.c; ctx.globalAlpha = 1 - k; ctx.lineWidth = 6 * (1 - k) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.3 + 0.7 * k), 0, 7); ctx.stroke(); ctx.fillStyle = f.c; ctx.globalAlpha = (1 - k) * 0.18; ctx.fill(); ctx.globalAlpha = 1; }
   else if (f.k === 'puff') { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i * 1.05, d = 6 + 22 * k; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 6 * (1 - k) + 1, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if (f.k === 'coin') { ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#a56a00'; ctx.lineWidth = 2; for (let i = 0; i < 5; i++) { const ax = f.x + (i - 2) * 11, ay = f.y - 14 * Math.sin(k * 3 + i) - 46 * k - (i % 2) * 8; ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fill(); ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if (f.k === 'ball') { const im = Img.get(SPRITES.fx.dballs[f.n - 1]); if (im.complete) { ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; const sz = 44 + 4 * Math.sin(k * 20); ctx.drawImage(im, f.x - sz / 2, f.y - 50 * k - sz / 2, sz, sz); ctx.globalAlpha = 1; } }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'laser') { ctx.globalAlpha = 1 - k * 0.6; ctx.strokeStyle = '#7ad7ff'; ctx.lineWidth = 12 * (1 - k) + 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.tx, f.ty); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'beam') { const grow = Math.min(1, k * 6), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, im = Img.get(f.dbl ? SPRITES.fx.pairA : SPRITES.fx.masenko);

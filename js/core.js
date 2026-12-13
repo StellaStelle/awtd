@@ -62,6 +62,7 @@ const Audio_ = {
       case 'hit': this.tone(220, 0.06, 'sawtooth', 0.06, 0, null, 120); break;
       case 'kiki': this.tone(900, 0.08, 'sine', 0.08, 0, null, 500); break;
       case 'beam': this.tone(300, 0.5, 'sawtooth', 0.12, 0, null, 900); this.noise(0.4, 0.15); break;
+      case 'coin': this.tone(988, 0.07, 'square', 0.08); this.tone(1319, 0.14, 'square', 0.08, 0.07); break;
       case 'water': this.tone(700, 0.25, 'sine', 0.12, 0, null, 1200); break;
       case 'potion': this.tone(500, 0.2, 'triangle', 0.12, 0, null, 200); break;
       case 'boom': this.noise(0.9, 0.6, 0, 700); this.tone(70, 0.8, 'sawtooth', 0.4, 0, null, 25); break;

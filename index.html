@@ -47,11 +47,11 @@
   <section id="summon" class="screen">
     <header><button class="back" data-go="menu">◀ Retour</button><h2>Invocation</h2></header>
     <div class="banner">
-      <div class="banner-art"><img id="bn1" alt=""><img id="bn2" alt=""></div>
+      <div class="banner-art"><img id="bn1" alt=""><img id="bn2" alt=""><img id="bn3" alt=""></div>
       <div class="banner-info">
         <h3>Bannière Test</h3>
-        <p>Personnages à l'affiche : <b>Megumin</b> & <b>Mirai Gohan</b> (LR)</p>
-        <div class="rates"><span class="r-R">R 50%</span><span class="r-SR">SR 24%</span><span class="r-SSR">SSR 5%</span><span class="r-LR">LR 1%</span></div>
+        <p>À l'affiche : <b>Megumin</b> & <b>Mirai Gohan</b> (LR) · <b>Bulma</b> (SSR)</p>
+        <div class="rates" id="rates"></div><p class="muted" id="ratesNote"></p>
         <p class="muted">Pity : <b id="pity">0</b> / 50 (LR garanti)</p>
         <div class="pull-btns"><button class="big gold" id="pull1">Invoquer ×1<br><small>💎 100</small></button><button class="big gold" id="pull10">Invoquer ×10<br><small>💎 900</small></button></div>
       </div>
@@ -79,6 +79,8 @@
         <div class="pill">🌊 Vague <b id="hWave">0</b>/<span id="hWaves">0</span></div>
         <div class="pill">💰 <b id="hCash">0</b></div>
         <div class="pill">❤️ <b id="hHp">0</b></div>
+        <div class="pill hidden" id="dbRow"></div>
+        <div class="pill hidden" id="hBuff"></div>
         <button id="bWave">▶ Vague suivante</button>
         <button id="bSpeed">⏩ x1</button>
         <button id="bAuto">Auto : OFF</button>
@@ -95,6 +97,35 @@
 
 <!-- CINÉMATIQUES -->
 <div id="cine" class="hidden"></div>
+<div id="shenron" class="hidden">
+  <svg viewBox="0 0 400 640" aria-hidden="true">
+    <defs>
+      <linearGradient id="gBody" x1="0" x2="1"><stop offset="0" stop-color="#1b8a3a"/><stop offset=".5" stop-color="#46d974"/><stop offset="1" stop-color="#1b8a3a"/></linearGradient>
+      <g id="half">
+        <path d="M -26 -36 C -44 -72 -70 -92 -96 -94 C -72 -72 -60 -52 -46 -24 Z" fill="#e8d28a" stroke="#6b5a22" stroke-width="3"/>
+        <path d="M -46 -10 L -84 -24 L -74 8 L -46 16 Z" fill="#1f8f3e" stroke="#0b3a1a" stroke-width="3"/>
+        <path d="M -44 22 C -100 36 -130 6 -176 30" stroke="#ffd34d" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M -36 -14 L -10 -4 L -16 8 Z" fill="#ff2b2b" stroke="#600" stroke-width="1.5"/>
+        <path d="M -14 46 L -10 58 L -6 47 Z" fill="#fff"/>
+      </g>
+    </defs>
+    <g id="shBody">
+      <path d="M 215 660 C 40 590 330 520 185 440 C 60 372 90 290 200 250 C 330 205 300 150 205 120" fill="none" stroke="#0b3a1a" stroke-width="66" stroke-linecap="round"/>
+      <path d="M 215 660 C 40 590 330 520 185 440 C 60 372 90 290 200 250 C 330 205 300 150 205 120" fill="none" stroke="url(#gBody)" stroke-width="54" stroke-linecap="round"/>
+      <path d="M 215 660 C 40 590 330 520 185 440 C 60 372 90 290 200 250 C 330 205 300 150 205 120" fill="none" stroke="#eaf8b4" stroke-width="10" stroke-dasharray="3 12" opacity=".75"/>
+    </g>
+    <g transform="translate(205,96)">
+      <use href="#half"/><use href="#half" transform="scale(-1 1)"/>
+      <path d="M -46 -10 C -46 -48 -20 -58 0 -58 C 20 -58 46 -48 46 -10 C 46 22 30 52 0 58 C -30 52 -46 22 -46 -10 Z" fill="url(#gBody)" stroke="#0b3a1a" stroke-width="5"/>
+      <ellipse cx="0" cy="32" rx="27" ry="19" fill="#38c862" stroke="#0b3a1a" stroke-width="4"/>
+      <circle cx="-9" cy="28" r="3" fill="#0b3a1a"/><circle cx="9" cy="28" r="3" fill="#0b3a1a"/>
+      <path d="M -36 -14 L -10 -4 L -16 8 Z" fill="#ff2b2b" stroke="#600" stroke-width="1.5"/>
+      <path d="M 36 -14 L 10 -4 L 16 8 Z" fill="#ff2b2b" stroke="#600" stroke-width="1.5"/>
+      <path d="M -18 44 Q 0 53 18 44" stroke="#0b3a1a" fill="none" stroke-width="3"/>
+    </g>
+  </svg>
+  <div class="sh-box"></div>
+</div>
 <div id="toast" class="hidden"></div>
 
 <script src="js/data.js"></script>

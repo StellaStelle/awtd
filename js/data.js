@@ -7,6 +7,10 @@ const SPRITES = {
     idle: seq('megumin', 'idle', 4), melee: seq('megumin', 'melee', 5), throw: seq('megumin', 'throw', 3),
     charge: [A('megumin/charge')], down: [A('megumin/down')], stun: [A('megumin/stun')], portrait: A('megumin/portrait'),
   },
+  bulma: {
+    idle: seq('bulma', 'idle', 2), cheer: seq('bulma', 'cheer', 2), down: [A('bulma/down')],
+    moto: A('bulma/moto'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
+  },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   gohan: {
     idle: seq('gohan', 'idle', 4), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
@@ -19,7 +23,7 @@ const SPRITES = {
   fx: {
     masenko: A('fx/masenko_beam'), kame: A('fx/kame_beam'), kikiBall: A('fx/kiki_ball'),
     kikiCyan: A('fx/kiki_cyan'), kikiCyan2: A('fx/kiki_cyan2'), pairA: A('fx/pair_beam_a'), pairB: A('fx/pair_beam_b'),
-    swirl: A('fx/swirl'), potionFire: A('fx/potion_fire'), potionBomb: A('fx/potion_bomb'), circles: A('fx/magic_circles'),
+    swirl: A('fx/swirl'), dballs: Array.from({ length: 7 }, (_, i) => A('fx/db' + (i + 1))), potionFire: A('fx/potion_fire'), potionBomb: A('fx/potion_bomb'), circles: A('fx/magic_circles'),
   },
 };
 const EXPLOSION_FRAMES = Array.from({ length: 27 }, (_, i) => `assets/fx/explosion/${String(i).padStart(2, '0')}.jpg`);
@@ -37,7 +41,7 @@ const MAX_LEVEL = 6;
 /* Chaque upgrade : name, desc, cost (en cash de combat), mods = bonus de stats cumulés */
 const CHARACTERS = {
   megumin: {
-    id: 'megumin', name: 'Megumin', title: 'Archimage de l\'Explosion', rarity: 'LR', cost: 250,
+    id: 'megumin', name: 'Megumin', title: 'Archimage de l\'Explosion', rarity: 'LR', cost: 250, maxPlace: 2,
     portrait: SPRITES.megumin.portrait, idle: 'megumin',
     base: { dmg: 75, range: 135, cd: 0.8 },
     pathNames: ['Alchimiste du feu', 'Duo Aqua & Explosion'],
@@ -61,7 +65,7 @@ const CHARACTERS = {
     ],
   },
   gohan: {
-    id: 'gohan', name: 'Mirai Gohan', title: 'Super Saiyan du futur', rarity: 'LR', cost: 300,
+    id: 'gohan', name: 'Mirai Gohan', title: 'Super Saiyan du futur', rarity: 'LR', cost: 300, maxPlace: 2,
     portrait: SPRITES.gohan.portrait, idle: 'gohan',
     base: { dmg: 160, range: 210, cd: 1.2 },
     pathNames: ['Guerrier solitaire', 'Duo Gohan & Trunks'],
@@ -84,10 +88,34 @@ const CHARACTERS = {
       ],
     ],
   },
+  bulma: {
+    id: 'bulma', name: 'Bulma', title: 'Génie de la Capsule Corp', rarity: 'SSR', cost: 150, maxPlace: 3, farm: true,
+    portrait: SPRITES.bulma.portrait, idle: 'bulma',
+    base: { dmg: 0, range: 0, cd: 1 }, farmBase: { wave: 15 },
+    pathNames: ['Motarde (💰 toutes les 10 s)', 'Capsule Corp (💰 par manche)'],
+    paths: [
+      [
+        { name: 'Moto Capsule', desc: 'Bulma enfourche sa moto : +6 💰 toutes les 10 s.', cost: 100, tick: 6, unlock: 'moto' },
+        { name: 'Moteur turbo', desc: '+9 💰 toutes les 10 s.', cost: 170, tick: 9 },
+        { name: 'Réservoir étendu', desc: '+13 💰 toutes les 10 s.', cost: 280, tick: 13 },
+        { name: 'Radar à Dragon Balls', desc: '+18 💰 toutes les 10 s.', cost: 460, tick: 18 },
+        { name: 'Moto de course', desc: '+25 💰 toutes les 10 s.', cost: 760, tick: 25 },
+        { name: 'Chasseuse de Dragon Balls', desc: '+34 💰 / 10 s. Chaque manche : 50% de trouver une Dragon Ball. Les 7 réunies = Shenron !', cost: 1300, tick: 34, unlock: 'dragonballs' },
+      ],
+      [
+        { name: 'Petit labo', desc: '+40 💰 par manche.', cost: 120, wave: 40 },
+        { name: 'Brevets Capsule', desc: '+75 💰 par manche.', cost: 200, wave: 75 },
+        { name: 'Capsule Corp', desc: 'La Capsule Corp apparaît : +130 💰 par manche.', cost: 340, wave: 130, unlock: 'capsule' },
+        { name: 'Nouvelle usine', desc: '+200 💰 par manche.', cost: 560, wave: 200 },
+        { name: 'Marché mondial', desc: '+300 💰 par manche.', cost: 900, wave: 300 },
+        { name: 'Empire Capsule', desc: '+450 💰 par manche.', cost: 1500, wave: 450 },
+      ],
+    ],
+  },
 };
 const BANNER_TEST = {
-  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan en LR',
-  pools: { R: [], SR: [], SSR: [], LR: ['megumin', 'gohan'] },
+  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR)',
+  pools: { R: [], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
 };
 
 /* Ennemis */
@@ -133,3 +161,5 @@ const INFINITE_LEVEL = {
 
 const SKIP_AFTER = 30; // secondes avant de pouvoir lancer la vague suivante sans attendre la fin de la vague en cours
 const INFINITE_GEMS_EVERY = 15, INFINITE_GEMS = 100;
+
+const WISH_DMG = 0.2, WISH_STUN = 20; // vœux de Shenron : +20% dégâts (permanent), stun des ennemis 20 s, +1 placement max

@@ -166,3 +166,23 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 
 .team-wrap > .panel { min-width:0; } #slots { grid-template-columns:repeat(5,minmax(0,1fr)); }
 @media (max-width:760px) { .team-wrap { grid-template-columns:minmax(0,1fr); } .grid { grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); } #slots .card .nm { font-size:11px; } #slots .card .rar { font-size:12px; padding:0 4px; } }
+
+/* limites de placement / Dragon Balls / Shenron */
+.tm .cnt { position:absolute; top:3px; right:4px; background:#000b; border-radius:8px; padding:0 6px; font-size:12px; color:#fff; }
+.tm.maxed { filter:grayscale(.9) brightness(.55); }
+#dbRow { display:flex; gap:3px; align-items:center; padding:4px 10px; } #dbRow.hidden { display:none; }
+#dbRow img { width:20px; height:20px; image-rendering:pixelated; opacity:.22; filter:grayscale(1); transition:.25s; } #dbRow img.on { opacity:1; filter:none; transform:scale(1.1); }
+#hBuff { color:#ffd45e; }
+.banner-art img { max-width:32%; }
+#shenron { position:fixed; inset:0; z-index:120; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; background:radial-gradient(circle at 50% 25%,#17405a,#03080f 72%); }
+#shenron.hidden { display:none; }
+#shenron::before { content:''; position:absolute; inset:0; background:radial-gradient(2px 2px at 20% 30%,#fff8,transparent),radial-gradient(2px 2px at 70% 20%,#fff8,transparent),radial-gradient(1.5px 1.5px at 40% 60%,#fff6,transparent),radial-gradient(2px 2px at 85% 55%,#fff7,transparent),radial-gradient(1.5px 1.5px at 10% 75%,#fff5,transparent); }
+#shenron svg { position:absolute; left:50%; top:-3%; height:104%; transform:translateX(-50%); filter:drop-shadow(0 0 22px #3dff7a99); animation:shrise 1.6s ease-out both, shfloat 4s ease-in-out 1.6s infinite; }
+@keyframes shrise { from { transform:translateX(-50%) translateY(55%); opacity:0; } to { transform:translateX(-50%) translateY(0); opacity:1; } }
+@keyframes shfloat { 50% { transform:translateX(-50%) translateY(-1.5%); } }
+.sh-box { position:relative; z-index:2; margin-bottom:3vh; background:rgba(4,10,20,.86); border:2px solid #3dff7a; border-radius:16px; padding:12px 18px; width:min(720px,94vw); text-align:center; box-shadow:0 0 30px #3dff7a55; animation:shbox .6s 1s both; }
+@keyframes shbox { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+.sh-box h2 { font-family:'Bangers'; font-size:46px; margin:0; letter-spacing:5px; color:#7dffa5; text-shadow:0 0 14px #3dff7a; } .sh-box p { margin:2px 0 10px; font-size:18px; }
+.sh-btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.sh-btns button { flex:1 1 170px; display:flex; flex-direction:column; gap:3px; padding:10px; font-size:18px; background:linear-gradient(#1f8f50,#0f5a30); border-color:#7dffa5; } .sh-btns small { font-weight:500; font-size:13px; color:#d7ffe6; }
+@media (max-height:520px) { .sh-box { margin-bottom:6px; padding:8px 12px; } .sh-box h2 { font-size:28px; } .sh-box p { font-size:14px; margin:0 0 6px; } .sh-btns button { padding:6px; font-size:15px; } .sh-btns small { font-size:11px; } }
