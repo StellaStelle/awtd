@@ -1,5 +1,5 @@
 /* ==========  RENDU  ========== */
-const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5 };
+const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5, nicole: 1.15 };
 function spr(ctx, src, x, y, scale, flip = 1, alpha = 1) { // pieds ancrés en (x,y)
   const im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
   const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
@@ -10,6 +10,7 @@ const frame = (arr, t, d) => arr[Math.min(arr.length - 1, Math.floor((t / d) * a
 Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
+  if (u.id === 'nicole') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
   if (u.id === 'naruto') { if (u.stun > 0) return S.idle[0]; return a && a.n === 'throw' ? frame(S.throw, a.t, a.d) : idle; }
   if (u.id === 'goku') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'punch' ? frame(S.punch, a.t, a.d) : a.n === 'staff' ? frame(S.staff, a.t, a.d) : a.n === 'gkame' ? frame(S.kame, a.t, a.d) : idle; return idle; }
   if (u.id === 'megumin') {
@@ -87,7 +88,7 @@ Battle.prototype.draw = function () {
   if (this.shake > 0) ctx.translate(rnd(-1, 1) * this.shake * 14, rnd(-1, 1) * this.shake * 14);
   this.drawBg(ctx); ctx.imageSmoothingEnabled = false;
   const sel = this.selected; if (sel) { const r = this.stats(sel).range; ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sel.x, sel.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
-  const all = [...this.units.map((u) => ({ y: u.y, f: () => this.drawUnit(ctx, u) })), ...this.enemies.map((e) => ({ y: e.y, f: () => this.drawEnemy(ctx, e) })), ...this.pclones.map((c) => ({ y: c.y, f: () => this.drawPclone(ctx, c) }))].sort((a, b) => a.y - b.y); all.forEach((o) => o.f());
+  const all = [...this.units.map((u) => ({ y: u.y, f: () => this.drawUnit(ctx, u) })), ...this.enemies.map((e) => ({ y: e.y, f: () => this.drawEnemy(ctx, e) })), ...this.holes.map((h) => ({ y: h.y - 40, f: () => this.drawHole(ctx, h) })), ...this.pclones.map((c) => ({ y: c.y, f: () => this.drawPclone(ctx, c) }))].sort((a, b) => a.y - b.y); all.forEach((o) => o.f());
   for (const p of this.proj) this.drawProj(ctx, p);
   for (const f of this.fx) this.drawFx(ctx, f);
   if (this.cutscene) this.drawCutscene(ctx, this.cutscene);
@@ -96,12 +97,18 @@ Battle.prototype.draw = function () {
   if (this.flash > 0) { ctx.fillStyle = `rgba(255,240,200,${this.flash})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
   ctx.restore();
 };
+Battle.prototype.drawHole = function (ctx, h) {
+  const im = Img.get(SPRITES.nicole.hole); if (!im.complete || !im.naturalWidth) return; const tm = performance.now() / 1000, k = h.life / h.max, grow = Math.min(1, (h.max - h.life) * 4), fade = Math.min(1, h.life * 3), d = h.r * 2.3 * grow;
+  ctx.save(); ctx.globalAlpha = fade; ctx.translate(h.x, h.y); ctx.scale(1, 0.62); ctx.rotate(tm * 2.2); ctx.drawImage(im, -d / 2, -d * (im.naturalHeight / im.naturalWidth) / 2, d, d * im.naturalHeight / im.naturalWidth); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.25 * fade; ctx.strokeStyle = '#b07cff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.62, 0, 0, 7); ctx.stroke(); ctx.restore();
+};
 Battle.prototype.drawPclone = function (ctx, c) {
   const N = SPRITES.naruto, tm = performance.now() / 1000, f = c.anim ? frame(N.throw, c.anim.t, c.anim.d) : N.run[Math.floor(tm * 10) % N.run.length];
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 2, 20, 6, 0, 0, 7); ctx.fill();
   spr(ctx, f, c.x, c.y, SC.naruto, c.face || 1, c.life < 2 ? 0.5 + 0.5 * Math.sin(tm * 20) : 0.92);
 };
 Battle.prototype.drawProj = function (ctx, p) {
+  if (p.k === 'hole') { const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 14); g.addColorStop(0, '#000'); g.addColorStop(0.6, '#2a0a4a'); g.addColorStop(1, 'rgba(160,90,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 7); ctx.fill(); return; }
   if (p.k === 'kunai') { const im = Img.get(SPRITES.naruto.kunai); if (!im.complete) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0); ctx.drawImage(im, -im.naturalWidth * 0.7, -im.naturalHeight * 0.7, im.naturalWidth * 1.4, im.naturalHeight * 1.4); ctx.restore(); return; }
   if (p.k === 'potion') { const im = Img.get(p.ex ? SPRITES.fx.potionBomb : SPRITES.fx.potionFire); if (!im.complete) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); const sc = 2.6; ctx.drawImage(im, -im.naturalWidth * sc / 2, -im.naturalHeight * sc / 2, im.naturalWidth * sc, im.naturalHeight * sc); ctx.restore(); return; }
   if (p.k === 'kiki') { const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 12); g.addColorStop(0, '#fff'); g.addColorStop(0.4, p.cyan ? '#7be0ff' : '#ffe96e'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, 7); ctx.fill(); return; }

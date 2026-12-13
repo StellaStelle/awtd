@@ -13,6 +13,7 @@ const SPRITES = {
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
+  nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
   gohan: {
     idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
@@ -67,6 +68,35 @@ const CHARACTERS = {
         { name: 'Pluie de kunai', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
         { name: 'Clones agiles', desc: 'Les clones lancent plus vite. +30% dégâts.', cost: 500, mods: { dmg: 1.3 }, unlock: 'kclone2' },
         { name: 'Tempête de kunai', desc: '+60% dégâts, les clones lancent encore plus vite.', cost: 780, mods: { dmg: 1.6 }, unlock: 'kclone3' },
+      ],
+    ],
+  },
+  nicole: {
+    id: 'nicole', name: 'Nicole Demara', title: 'La businesswoman à la valise', rarity: 'R', cost: 100, maxPlace: 3,
+    portrait: SPRITES.nicole.portrait, idle: 'nicole',
+    base: { dmg: 11, range: 70, cd: 0.55 },
+    pathNames: ['Valise en or', 'Trou noir'],
+    passives: [
+      { n: 'Coups rentables', d: 'Chaque coup de valise rapporte un peu d\'argent (bien moins que Bulma) : +1 💰 puis jusqu\'à +3 par coup.', p: 0, lv: 3 },
+      { n: 'Trou noir', d: 'Tire un trou noir qui reste ~5 s sur le terrain et blesse les ennemis à répétition, puis ~3 s d\'attente avant le suivant. Elle perd ses coups de valise.', p: 1, lv: 3 },
+      { n: 'Gravité', d: 'Les ennemis dans le trou noir sont ralentis de 10%.', p: 1, lv: 3 },
+    ],
+    paths: [
+      [
+        { name: 'Négociation musclée', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },
+        { name: 'Valise renforcée', desc: '+25% dégâts, +8 portée.', cost: 100, mods: { dmg: 1.25, range: 8 } },
+        { name: 'Coups rentables', desc: 'Chaque coup de valise rapporte +1 💰.', cost: 180, mods: { dmg: 1.1 }, unlock: 'cash' },
+        { name: 'Gros contrat', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
+        { name: 'Pourboires', desc: '+2 💰 par coup, frappe plus vite.', cost: 500, mods: { dmg: 1.2, cd: 0.85 }, unlock: 'cash2' },
+        { name: 'Empire commercial', desc: '+3 💰 par coup. +50% dégâts.', cost: 780, mods: { dmg: 1.5 }, unlock: 'cash3' },
+      ],
+      [
+        { name: 'Calcul froid', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },
+        { name: 'Valise lourde', desc: '+25% dégâts, +10 portée.', cost: 100, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Trou noir', desc: 'Tire un trou noir (~5 s) qui blesse et ralentit de 10% les ennemis. Attente ~3 s. Remplace ses coups.', cost: 180, mods: { dmg: 1.1, range: 50 }, unlock: 'hole' },
+        { name: 'Singularité', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
+        { name: 'Recharge rapide', desc: 'Moins d\'attente entre deux trous noirs. +30% dégâts.', cost: 500, mods: { dmg: 1.3 }, unlock: 'hole2' },
+        { name: 'Horizon des événements', desc: 'Trou noir plus large et plus long. +50% dégâts.', cost: 780, mods: { dmg: 1.5 }, unlock: 'hole3' },
       ],
     ],
   },
@@ -190,8 +220,8 @@ const CHARACTERS = {
   },
 };
 const BANNER_TEST = {
-  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku & Naruto (R)',
-  pools: { R: ['goku', 'naruto'], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
+  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku, Naruto & Nicole (R)',
+  pools: { R: ['goku', 'naruto', 'nicole'], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
 };
 
 /* Ennemis */

@@ -8,7 +8,7 @@ class Battle {
   constructor(canvas, level, teamIds, hooks) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.level = level; this.hooks = hooks;
     this.team = teamIds; this.cash = level.startCash; this.baseHp = level.baseHp; this.maxBaseHp = level.baseHp;
-    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.pclones = []; this.fx = []; this.texts = []; this.timers = [];
+    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.pclones = []; this.holes = []; this.fx = []; this.texts = []; this.timers = [];
     this.wave = 0; this.waveT = 0; this.awarded = 0; this.earned = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
     this.shake = 0; this.flash = 0; this.placing = null; this.mouse = { x: 0, y: 0 }; this.selected = null; this.auto = false;
     // chemin
@@ -154,7 +154,7 @@ class Battle {
     for (const u of this.units) this.updateUnit(u, dt);
     this.updateBeams(dt);
     // projectiles
-    this.updatePclones(dt);
+    this.updatePclones(dt); this.updateHoles(dt);
     for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
@@ -232,6 +232,21 @@ class Battle {
         if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
           this.proj.push({ k: 'potion', rot: 0, x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
       }
+    } else if (u.id === 'nicole') {
+      if (this.has(u, 'hole')) {
+        const tg = this.eligible(u, s.range)[0];
+        if (tg && u.t.a <= 0) {
+          const dur = this.has(u, 'hole3') ? 6.5 : 5, wait = this.has(u, 'hole2') ? 2.2 : 3; face(tg); u.t.a = dur + wait; u.anim = { n: 'shoot', t: 0, d: 0.6 };
+          const pr = this.posAt(tg.d + this.enemySpeed(tg) * 0.7); this.proj.push({ k: 'hole', x: u.x + u.face * 22, y: u.y - 34, tx: pr.x, ty: pr.y, speed: 380, owner: u, dur, r: this.has(u, 'hole3') ? 100 : 75 }); Audio_.sfx('beam');
+        }
+      } else {
+        const tg = this.eligible(u, s.range)[0];
+        if (tg && u.t.a <= 0) {
+          face(tg); u.t.a = s.cd; u.anim = { n: 'swing', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffd0ec'); Audio_.sfx('hit');
+          const g = this.has(u, 'cash3') ? 3 : this.has(u, 'cash2') ? 2 : this.has(u, 'cash') ? 1 : 0;
+          if (g) { this.cash += g; this.float(u.x + rnd(-8, 8), u.y - 90, '+' + g + '💰', '#ffe36e'); this.hooks.change(); }
+        }
+      }
     } else if (u.id === 'naruto') {
       const pc = this.has(u, 'pclone'), kc = this.has(u, 'kclone');
       const tg = this.eligible(u, s.range)[0];
@@ -280,6 +295,15 @@ class Battle {
         const tg2 = this.eligible(u, s.range + 60)[0];
         if (tg2) { face(tg2); u.t.b = 6.5; u.anim = { n: 'pairmas', t: 0, d: 1.2 }; this.fireBeam(u, tg2, { len: s.range + 200, w: 70, dmg: s.dmg * 4.5, delay: 0.35, dbl: true }); }
       }
+    }
+  }
+  updateHoles(dt) {
+    for (let i = this.holes.length - 1; i >= 0; i--) {
+      const h = this.holes[i]; h.life -= dt; h.tick -= dt;
+      if (h.life <= 0 || !this.units.includes(h.owner)) { this.holes.splice(i, 1); continue; }
+      const s = this.stats(h.owner);
+      for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(h.owner) && Math.hypot(e.x - h.x, e.y - h.y) <= h.r && !(e.slow > 0 && e.slowMul < 0.9)) this.slowE(e, 0.9, 0.4);
+      if (h.tick <= 0) { h.tick = 0.5; for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(h.owner) && Math.hypot(e.x - h.x, e.y - h.y) <= h.r) { this.damage(e, s.dmg * 0.7, '#c9a0ff'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.2, c: '#9b5cff' }); } }
     }
   }
   makeKclones(u) { u.kc = [{ ox: -36, t: 0.2, anim: null, face: 1 }, { ox: 36, t: 0.5, anim: null, face: 1 }]; for (const c of u.kc) this.fx.push({ k: 'smoke', x: u.x + c.ox, y: u.y, t: 0, d: 0.5 }); }
@@ -339,6 +363,7 @@ class Battle {
     if (p.k === 'kunai' && p.tg && p.tg.hp > 0) { p.tx = p.tg.x; p.ty = p.tg.y - 4; }
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; p.ang = Math.atan2(dy, dx);
     if (d <= st) { if (p.k === 'kiki') { const near = this.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) < 38).sort((a, b) => b.d - a.d)[0]; if (near) this.damage(near, p.dmg, '#ffe96e'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.25, c: '#ffe96e' }); }
+      else if (p.k === 'hole') { this.holes.push({ x: p.tx, y: p.ty, r: p.r, life: p.dur, max: p.dur, owner: p.owner, tick: 0.2 }); this.shake = Math.max(this.shake, 0.08); }
       else if (p.k === 'kunai') { if (p.tg && p.tg.hp > 0) { this.damage(p.tg, p.dmg, '#cfe3ff'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.2, c: '#cfe3ff' }); } }
       else if (p.k === 'masenko') { this.aoe(p.tx, p.ty, p.r, p.dmg, { ring: '#ffe96e' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#fff4a0' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.25); }
       return true; }
