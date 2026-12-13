@@ -97,7 +97,7 @@ class Battle {
     return w;
   }
   spawn(g) {
-    const T = ENEMY_TYPES[g.t], w1 = this.wave - 1, bd = (g.t === 'boss' && this.wave >= 50) ? Math.max(0.5, 1 - 0.012 * (this.wave - 49)) : 1, k = this.level.infinite ? (1 + 0.16 * w1) * Math.pow(1.045, w1) : 1 + w1 * 0.12;
+    const T = ENEMY_TYPES[g.t], w1 = this.wave - 1, bd = (g.t === 'boss' && this.wave >= 50) ? Math.max(0.5, 1 - 0.012 * (this.wave - 49)) : 1, k = this.level.infinite ? (1 + 0.16 * w1) * Math.pow(1.045, w1) : 1 + w1 * (this.level.hpStep ?? 0.12);
     this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1) * bd, max: T.hp * k * (g.hpMul || 1) * bd, p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
   }
   enemySpeed(e) {

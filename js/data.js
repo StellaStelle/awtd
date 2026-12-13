@@ -177,17 +177,17 @@ const CHAPTERS = [
   {
     id: 1, name: 'Chapitre 1 – Plaines de test', levels: [
       {
-        id: '1-1', name: 'Niveau test', available: true, startCash: 400, baseHp: 20,
+        id: '1-1', name: 'Niveau test', available: true, startCash: 550, baseHp: 25, hpStep: 0.06,
         path: [[-40, 150], [1000, 150], [1000, 360], [260, 360], [260, 570], [1320, 570]],
         waves: [
-          [{ t: 'normal', n: 6, gap: 1.2 }],
-          [{ t: 'normal', n: 10, gap: 0.9 }],
-          [{ t: 'haste', n: 6, gap: 0.9 }],
-          [{ t: 'normal', n: 6, gap: 1 }, { t: 'powerful', n: 3, gap: 1.6, p: 1 }],
-          [{ t: 'haste', n: 8, gap: 0.7 }, { t: 'normal', n: 8, gap: 0.8 }],
-          [{ t: 'powerful', n: 5, gap: 1.4, p: 2 }],
-          [{ t: 'haste', n: 10, gap: 0.6 }, { t: 'powerful', n: 4, gap: 1.2, p: 1 }],
-          [{ t: 'boss', n: 1, gap: 1, hpMul: 0.8 }, { t: 'normal', n: 10, gap: 1 }],
+          [{ t: 'normal', n: 5, gap: 1.3 }],
+          [{ t: 'normal', n: 8, gap: 1.0 }],
+          [{ t: 'haste', n: 5, gap: 1.0 }],
+          [{ t: 'normal', n: 5, gap: 1.1 }, { t: 'powerful', n: 2, gap: 1.8, p: 1 }],
+          [{ t: 'haste', n: 6, gap: 0.8 }, { t: 'normal', n: 6, gap: 0.9 }],
+          [{ t: 'powerful', n: 4, gap: 1.5, p: 1 }],
+          [{ t: 'haste', n: 7, gap: 0.7 }, { t: 'powerful', n: 3, gap: 1.3, p: 1 }],
+          [{ t: 'boss', n: 1, gap: 1, hpMul: 0.5 }, { t: 'normal', n: 8, gap: 1.1 }],
         ],
       },
       { id: '1-2', name: 'Niveau 2', available: false },
