@@ -12,61 +12,6 @@ const SPRITES = {
     moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
-  megumin: {
-    idle: seq('megumin', 'idle', 4), melee: seq('megumin', 'melee', 5), throw: seq('megumin', 'throw', 3),
-    charge: [A('megumin/charge')], down: [A('megumin/down')], stun: [A('megumin/stun')], portrait: A('megumin/portrait'),
-  },
-  bulma: {
-    idle: seq('bulma', 'idle', 2), cheer: seq('bulma', 'cheer', 2), down: [A('bulma/down')],
-    moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
-  },
-  aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
-  goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
-  gohan: {
-    idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
-    down: [A('gohan/down')], aura: [A('gohan/aura')], portrait: A('gohan/portrait'),
-  },
-  trunks: {
-    idle: seq('trunks', 'idle', 4), trans: seq('trunks', 'trans', 11),
-    kiki: seq('trunks', 'kiki', 4), pairmas: seq('trunks', 'pairmas', 5), portrait: A('trunks/portrait'),
-  },
-  fx: {
-    masenko: A('fx/masenko_beam'), kame: A('fx/kame_beam'), kikiBall: A('fx/kiki_ball'),
-    kikiCyan: A('fx/kiki_cyan'), kikiCyan2: A('fx/kiki_cyan2'), pairA: A('fx/pair_beam_a'), pairB: A('fx/pair_beam_b'),
-    swirl: A('fx/swirl'), dballs: Array.from({ length: 7 }, (_, i) => A('fx/db' + (i + 1))), potionFire: A('fx/potion_fire'), potionBomb: A('fx/potion_bomb'), circles: A('fx/magic_circles'),
-  },
-};
-
-const RARITY = {
-  R:   { rate: 50, color: '#8ec5ff', label: 'R' },
-  SR:  { rate: 24, color: '#c58bff', label: 'SR' },
-  SSR: { rate: 5,  color: '#ffd45e', label: 'SSR' },
-  LR:  { rate: 1,  color: '#ff5e7e', label: 'LR' },
-};
-const PITY_LR = 50;
-const SUMMON_COST = { 1: 100, 10: 900 };
-const MAX_LEVEL = 6;
-
-/* Chaque upgrade : name, desc, cost (en cash de combat), mods = bonus de stats cumulés */
-const CHARACTERS = {
-  megumin: {
-    idle: seq('megumin', 'idle', 4), melee: seq('megumin', 'melee', 5), throw: seq('megumin', 'throw', 3),
-    charge: [A('megumin/charge')], down: [A('megumin/down')], stun: [A('megumin/stun')], portrait: A('megumin/portrait'),
-  },
-  bulma: {
-    idle: seq('bulma', 'idle', 2), cheer: seq('bulma', 'cheer', 2), down: [A('bulma/down')],
-    moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
-  },
-  aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
-  megumin: {
-    idle: seq('megumin', 'idle', 4), melee: seq('megumin', 'melee', 5), throw: seq('megumin', 'throw', 3),
-    charge: [A('megumin/charge')], down: [A('megumin/down')], stun: [A('megumin/stun')], portrait: A('megumin/portrait'),
-  },
-  bulma: {
-    idle: seq('bulma', 'idle', 2), cheer: seq('bulma', 'cheer', 2), down: [A('bulma/down')],
-    moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
-  },
-  aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
   gohan: {
     idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
