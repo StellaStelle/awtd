@@ -61,6 +61,8 @@ Battle.prototype.drawBulma = function (ctx, u, tm, sc, dir) {
 };
 Battle.prototype.drawEnemy = function (ctx, e) {
   const T = ENEMY_TYPES[e.type], r = T.size, bob = Math.sin(performance.now() / 120 + e.id) * 2;
+  const skin = this.level.skin && SPRITES.enemies[this.level.skin], fr = skin && skin[e.type];
+  if (fr) { this.drawEnemySprite(ctx, e, T, r, fr); return; }
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + r * .6, r, r * .35, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(e.x, e.y + bob);
   if (e.type === 'haste') { ctx.strokeStyle = 'rgba(160,230,255,.5)'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-r - 6, -6 + i * 6); ctx.lineTo(-r - 22, -6 + i * 6); ctx.stroke(); } }
@@ -144,4 +146,17 @@ Battle.prototype.drawCutscene = function (ctx, c) {
     if (c.t > 1.3) { const im = Img.get(SPRITES.fx.kame), len = 2000, hh = 190 * Math.min(1, (c.t - 1.3) * 5) * (c.t > 2.4 ? Math.max(0, 1 - (c.t - 2.4) * 3) : 1); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.ny, c.nx)); if (im.complete) ctx.drawImage(im, 20, -hh / 2, len, hh); }
     ctx.restore();
   }
+};
+
+const ENEMY_H = { normal: 66, powerful: 90, haste: 66, boss: 140 };
+Battle.prototype.drawEnemySprite = function (ctx, e, T, r, fr) {
+  const tm = performance.now() / 1000, dx = e.x - (e.px === undefined ? e.x : e.px); if (Math.abs(dx) > 0.15) e.face = dx > 0 ? 1 : -1; e.px = e.x; const face = e.face || 1;
+  const src = fr[Math.floor(tm * (e.type === 'haste' ? 12 : e.type === 'boss' ? 5 : 8) + e.id) % fr.length], im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
+  const h = ENEMY_H[e.type] || 58, w = im.naturalWidth * h / im.naturalHeight, fy = e.y + r * 0.6, R = h / 2, CY = fy - h / 2, bob = Math.abs(Math.sin(tm * 8 + e.id)) * 2;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, fy, r * 1.1, r * 0.4, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(e.x, fy - bob); ctx.scale(face, 1); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; if (e.hit > 0) ctx.filter = 'brightness(2.4)'; ctx.drawImage(im, -w / 2, -h, w, h); ctx.imageSmoothingEnabled = sm; ctx.restore();
+  if (e.p > 0) { ctx.fillStyle = '#ff9d2e'; ctx.font = '700 13px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('⚡P' + e.p, e.x, CY - R - 16); }
+  if (this.enemyStun > 0) { ctx.fillStyle = 'rgba(120,210,255,.38)'; ctx.beginPath(); ctx.arc(e.x, CY, R * 0.7, 0, 7); ctx.fill(); ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫', e.x, CY - R - 26); }
+  const bw = Math.max(r * 2 + 8, w * 0.5); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - bw / 2, CY - R - 11, bw, 5); ctx.fillStyle = e.type === 'boss' ? '#ff4d6d' : '#5de35d'; ctx.fillRect(e.x - bw / 2, CY - R - 11, bw * Math.max(0, e.hp / e.max), 5);
+  if (e.burn.length) { ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('🔥', e.x + R * 0.5, CY - R * 0.5); } if (e.slow > 0) { ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('💧', e.x - R * 0.5 - 8, CY - R * 0.5); }
 };

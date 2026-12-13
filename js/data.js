@@ -12,6 +12,7 @@ const SPRITES = {
     moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
+  enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
@@ -237,7 +238,7 @@ const CHAPTERS = [
   {
     id: 1, name: 'Chapitre 1 – Plaines de test', levels: [
       {
-        id: '1-1', name: 'Niveau test', available: true, startCash: 550, baseHp: 25, hpStep: 0.06,
+        id: '1-1', name: 'Niveau test', available: true, startCash: 550, baseHp: 25, hpStep: 0.06, skin: 'ch1',
         path: [[-40, 150], [1000, 150], [1000, 360], [260, 360], [260, 570], [1320, 570]],
         waves: [
           [{ t: 'normal', n: 5, gap: 1.3 }],
@@ -261,7 +262,7 @@ const LEVEL_GEMS = 100, CHAPTER_GEMS = 500;
 
 /* Mode infini : vagues générées sans fin (voir Battle.waveDef) */
 const INFINITE_LEVEL = {
-  id: 'infinite', name: 'Mode Infini', infinite: true, available: true, startCash: 500, baseHp: 20,
+  id: 'infinite', name: 'Mode Infini', infinite: true, skin: 'ch1', available: true, startCash: 500, baseHp: 20,
   path: CHAPTERS[0].levels[0].path, waves: [],
 };
 
