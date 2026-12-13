@@ -177,7 +177,7 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 #shenron { position:fixed; inset:0; z-index:120; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; background:radial-gradient(circle at 50% 25%,#17405a,#03080f 72%); }
 #shenron.hidden { display:none; }
 #shenron::before { content:''; position:absolute; inset:0; background:radial-gradient(2px 2px at 20% 30%,#fff8,transparent),radial-gradient(2px 2px at 70% 20%,#fff8,transparent),radial-gradient(1.5px 1.5px at 40% 60%,#fff6,transparent),radial-gradient(2px 2px at 85% 55%,#fff7,transparent),radial-gradient(1.5px 1.5px at 10% 75%,#fff5,transparent); }
-#shenron svg { position:absolute; left:50%; top:-3%; height:104%; transform:translateX(-50%); filter:drop-shadow(0 0 22px #3dff7a99); animation:shrise 1.6s ease-out both, shfloat 4s ease-in-out 1.6s infinite; }
+#shenron #shImg { position:absolute; left:50%; top:2%; height:92%; max-width:96vw; object-fit:contain; image-rendering:pixelated; transform:translateX(-50%); filter:drop-shadow(0 0 24px #3dff7acc); animation:shrise 1.6s ease-out both, shfloat 4s ease-in-out 1.6s infinite; }
 @keyframes shrise { from { transform:translateX(-50%) translateY(55%); opacity:0; } to { transform:translateX(-50%) translateY(0); opacity:1; } }
 @keyframes shfloat { 50% { transform:translateX(-50%) translateY(-1.5%); } }
 .sh-box { position:relative; z-index:2; margin-bottom:3vh; background:rgba(4,10,20,.86); border:2px solid #3dff7a; border-radius:16px; padding:12px 18px; width:min(720px,94vw); text-align:center; box-shadow:0 0 30px #3dff7a55; animation:shbox .6s 1s both; }
