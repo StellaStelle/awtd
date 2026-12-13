@@ -184,10 +184,12 @@ function renderUnitPanel() {
   h += '</div>';
   if (u.id === 'megumin' && b.has(u, 'explosion')) h += `<button class="abtn" id="abil" ${(u.abCd > 0 || u.exhaust > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>💥 EXPLOSION ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
   if (u.id === 'gohan' && b.has(u, 'kamehameha')) h += `<button class="abtn kame" id="abil" ${(u.abCd > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>🌊 KAMEHAMEHA ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
+  if ((c.passives || []).length) h += `<button id="pass" style="width:100%;margin-top:8px">📜 Passifs de ${c.name}</button>`;
   h += `<button class="danger" id="sell" style="width:100%;margin-top:8px">Vendre (+${Math.floor(u.paid * 0.6)} 💰)</button>`;
   p.innerHTML = h;
   p.querySelectorAll('.up').forEach((bt) => (bt.onclick = () => { b.upgrade(u, +bt.dataset.p); }));
   const ab = $('abil'); if (ab) ab.onclick = () => b.ability(u); $('sell').onclick = () => b.sell(u);
+  if ($('pass')) $('pass').onclick = () => showPassives([u.id], [u]);
 }
 function endBattle(win) {
   const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
@@ -301,7 +303,6 @@ function bind() {
   $('mc1').src = pick.idle[0];
   $('changeUser').onclick = () => { $('loginName').value = Save.user; $('login').classList.remove('hidden'); $('loginName').focus(); };
   $('loginForm').onsubmit = (e) => { e.preventDefault(); const n = $('loginName').value.trim(); if (!n) return; Save.login(n); $('login').classList.add('hidden'); applyUser(); show('menu'); };
-  $('bPass').onclick = () => { if (battle) showPassives(battle.team, battle.units); };
   $('teamPass').onclick = () => { const o = Object.keys(Save.data.owned); showPassives(o.length ? o : Object.keys(CHARACTERS)); };
   $('bCash').onclick = () => { if (battle && Save.isAdmin()) { battle.cash += 1000; refreshHud(); toast('+1000 💰'); } };
 }
