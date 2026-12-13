@@ -1,7 +1,17 @@
 /* ==========  SAUVEGARDE, IMAGES, AUDIO  ========== */
 const Save = {
   key: 'awtd_save_v1',
+  user: '',
   data: null,
+  ADMIN: 'StellaLumaria',
+  isAdmin() { return this.user === this.ADMIN; },
+  lastUser() { try { return localStorage.getItem('awtd_last_user') || ''; } catch (e) { return ''; } },
+  login(name) {
+    this.user = name.trim().slice(0, 20); try { localStorage.setItem('awtd_last_user', this.user); } catch (e) {}
+    this.key = 'awtd_save_v2_' + this.user.toLowerCase();
+    try { if (!localStorage.getItem(this.key) && localStorage.getItem('awtd_save_v1') && !localStorage.getItem('awtd_legacy_taken')) { localStorage.setItem(this.key, localStorage.getItem('awtd_save_v1')); localStorage.setItem('awtd_legacy_taken', '1'); } } catch (e) {}
+    this.load();
+  },
   defaults() { return { gems: 1000, owned: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, bestInfinite: 0, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
   load() {
     try { this.data = Object.assign(this.defaults(), JSON.parse(localStorage.getItem(this.key) || '{}')); } catch (e) { this.data = this.defaults(); }

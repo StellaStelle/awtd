@@ -198,7 +198,7 @@ function endBattle(win) {
   }
   if (win) {
     Audio_.sfx('win');
-    if (!d.cleared[lv.id] || d.opts.repeatRewards) gems += LEVEL_GEMS; d.cleared[lv.id] = true;
+    if (!d.cleared[lv.id] || (d.opts.repeatRewards && Save.isAdmin())) gems += LEVEL_GEMS; d.cleared[lv.id] = true;
     const ch = CHAPTERS.find((c) => c.levels.some((l) => l.id === lv.id));
     if (ch && ch.levels.every((l) => d.cleared[l.id]) && !d.chapterClaimed[ch.id]) { d.chapterClaimed[ch.id] = true; gems += CHAPTER_GEMS; extra = `<p>🏆 Chapitre terminé ! +${CHAPTER_GEMS} 💎</p>`; }
     d.gems += gems; Save.save();
@@ -274,8 +274,8 @@ function bind() {
   $('optMaster').oninput = (e) => { o().master = +e.target.value; Audio_.applyVolumes(); Save.save(); };
   $('optMusic').oninput = (e) => { o().music = +e.target.value; Audio_.applyVolumes(); Save.save(); };
   $('optSfx').oninput = (e) => { o().sfx = +e.target.value; Audio_.applyVolumes(); Save.save(); Audio_.sfx('click'); };
-  $('optRepeat').onchange = (e) => { o().repeatRewards = e.target.checked; Save.save(); };
-  $('optGems').onclick = () => { Save.data.gems += 1000; Save.save(); toast('+1000 💎'); };
+  $('optRepeat').onchange = (e) => { if (!Save.isAdmin()) return; o().repeatRewards = e.target.checked; Save.save(); };
+  $('optGems').onclick = () => { if (!Save.isAdmin()) return; Save.data.gems += 1000; Save.save(); toast('+1000 💎'); };
   $('optReset').onclick = () => { if (confirm('Effacer toute la progression ?')) { Save.reset(); toast('Sauvegarde réinitialisée'); renderOptions(); } };
   $('bWave').onclick = () => { battle.startWave(); Audio_.sfx('click'); };
   $('bSpeed').onclick = () => { battle.speed = battle.speed % 3 + 1; refreshHud(); };
@@ -297,6 +297,18 @@ function bind() {
   window.addEventListener('resize', () => { fitStage(); checkOrientation(); }); window.addEventListener('orientationchange', () => setTimeout(() => { fitStage(); checkOrientation(); }, 200));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && battle) { battle.placing = null; battle.selected = null; refreshHud(); } if (e.key === ' ' && battle && !battle.waveActive) { e.preventDefault(); battle.startWave(); } });
   ['pointerdown', 'touchend', 'click'].forEach((ev) => document.body.addEventListener(ev, () => { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { passive: true }));
-  $('mc1').src = SPRITES.megumin.idle[0]; $('mc2').src = SPRITES.gohan.idle[0];
+  const pool = ['megumin', 'gohan', 'bulma', 'aqua', 'trunks'], pick = SPRITES[pool[Math.floor(Math.random() * pool.length)]];
+  $('mc1').src = pick.idle[0];
+  $('changeUser').onclick = () => { $('loginName').value = Save.user; $('login').classList.remove('hidden'); $('loginName').focus(); };
+  $('loginForm').onsubmit = (e) => { e.preventDefault(); const n = $('loginName').value.trim(); if (!n) return; Save.login(n); $('login').classList.add('hidden'); applyUser(); show('menu'); };
+  $('bCash').onclick = () => { if (battle && Save.isAdmin()) { battle.cash += 1000; refreshHud(); toast('+1000 💰'); } };
 }
-Save.load(); Img.preload(); bind(); fitStage(); show('menu');
+function applyUser() {
+  $('whoName').textContent = Save.user; const a = Save.isAdmin();
+  document.querySelectorAll('.admin').forEach((el) => el.classList.toggle('hidden', !a));
+  $('bCash').classList.toggle('hidden', !a);
+  if (!a && Save.data.opts.repeatRewards) { Save.data.opts.repeatRewards = false; Save.save(); }
+  renderOptions();
+}
+Img.preload(); bind(); fitStage();
+{ const lu = Save.lastUser(); if (lu) { Save.login(lu); applyUser(); show('menu'); } else { Save.key = 'awtd_nouser'; Save.data = Save.defaults(); applyUser(); show('menu'); $('login').classList.remove('hidden'); } }

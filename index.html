@@ -18,7 +18,8 @@
   <!-- MENU -->
   <section id="menu" class="screen active">
     <div class="logo">AWTD<small>Anime Wars Tower Defense</small></div>
-    <div class="menu-chars"><img id="mc1" alt=""><img id="mc2" alt=""></div>
+    <div class="menu-chars"><img id="mc1" alt=""></div>
+    <div id="who">👤 <b id="whoName"></b> <button id="changeUser">Changer de pseudo</button></div>
     <div class="menu-btns">
       <button class="big" data-go="story">⚔️ Story</button>
       <button class="big" data-go="team">👥 Team</button>
@@ -27,6 +28,9 @@
     </div>
     <p class="hint">Clique n'importe où pour activer le son.</p>
   </section>
+
+  <!-- PSEUDO -->
+  <div id="login" class="hidden"><form id="loginForm"><h3>Choisis ton pseudo</h3><p class="muted">Chaque pseudo a sa propre sauvegarde (sur cet appareil).</p><input id="loginName" maxlength="20" autocomplete="off" placeholder="Pseudo" required><button class="big gold" type="submit">Jouer</button></form></div>
 
   <!-- STORY -->
   <section id="story" class="screen">
@@ -66,8 +70,8 @@
       <label>Volume général <input type="range" id="optMaster" min="0" max="1" step="0.05"></label>
       <label>Musique <input type="range" id="optMusic" min="0" max="1" step="0.05"></label>
       <label>Effets sonores <input type="range" id="optSfx" min="0" max="1" step="0.05"></label>
-      <label class="chk"><input type="checkbox" id="optRepeat"> Récompenses répétables (mode test)</label>
-      <div class="row"><button id="optGems">+1000 💎 (test)</button><button id="optReset" class="danger">Réinitialiser la sauvegarde</button></div>
+      <label class="chk admin hidden"><input type="checkbox" id="optRepeat"> Récompenses répétables (mode test)</label>
+      <div class="row"><button id="optGems" class="admin hidden">+1000 💎 (test)</button><button id="optReset" class="danger">Réinitialiser la sauvegarde</button></div>
     </div>
   </section>
 
@@ -81,6 +85,7 @@
         <div class="pill">❤️ <b id="hHp">0</b></div>
         <div class="pill hidden" id="dbRow"></div>
         <div class="pill hidden" id="hBuff"></div>
+        <button id="bCash" class="hidden" title="Admin">+💰</button>
         <button id="bWave">▶ Vague suivante</button>
         <button id="bSpeed">⏩ x1</button>
         <button id="bAuto">Auto : OFF</button>

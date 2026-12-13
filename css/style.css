@@ -186,3 +186,8 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 .sh-btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 .sh-btns button { flex:1 1 170px; display:flex; flex-direction:column; gap:3px; padding:10px; font-size:18px; background:linear-gradient(#1f8f50,#0f5a30); border-color:#7dffa5; } .sh-btns small { font-weight:500; font-size:13px; color:#d7ffe6; }
 @media (max-height:520px) { .sh-box { margin-bottom:6px; padding:8px 12px; } .sh-box h2 { font-size:28px; } .sh-box p { font-size:14px; margin:0 0 6px; } .sh-btns button { padding:6px; font-size:15px; } .sh-btns small { font-size:11px; } }
+
+#who { font-size:18px; color:#cfd3ff; } #who button { margin-left:8px; padding:4px 12px; font-size:15px; }
+#login { position:fixed; inset:0; z-index:300; background:#050010ee; display:flex; align-items:center; justify-content:center; }
+#login form { background:#1b1530; border:2px solid var(--gold); border-radius:16px; padding:26px 30px; display:flex; flex-direction:column; gap:12px; text-align:center; min-width:min(86vw,340px); }
+#login input { font-size:22px; padding:10px 14px; border-radius:10px; border:2px solid var(--cyan); background:#0d0a1a; color:#fff; text-align:center; font-family:inherit; }
