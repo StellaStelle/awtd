@@ -13,12 +13,12 @@ const SPRITES = {
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   gohan: {
-    idle: seq('gohan', 'idle', 4), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
+    idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
     down: [A('gohan/down')], aura: [A('gohan/aura')], portrait: A('gohan/portrait'),
   },
   trunks: {
     idle: seq('trunks', 'idle', 4), trans: seq('trunks', 'trans', 11),
-    pairkiki: seq('trunks', 'pairkiki', 3), pairmas: seq('trunks', 'pairmas', 5), portrait: A('trunks/portrait'),
+    kiki: seq('trunks', 'kiki', 4), pairmas: seq('trunks', 'pairmas', 5), portrait: A('trunks/portrait'),
   },
   fx: {
     masenko: A('fx/masenko_beam'), kame: A('fx/kame_beam'), kikiBall: A('fx/kiki_ball'),
@@ -26,7 +26,6 @@ const SPRITES = {
     swirl: A('fx/swirl'), dballs: Array.from({ length: 7 }, (_, i) => A('fx/db' + (i + 1))), potionFire: A('fx/potion_fire'), potionBomb: A('fx/potion_bomb'), circles: A('fx/magic_circles'),
   },
 };
-const EXPLOSION_FRAMES = Array.from({ length: 27 }, (_, i) => `assets/fx/explosion/${String(i).padStart(2, '0')}.jpg`);
 
 const RARITY = {
   R:   { rate: 50, color: '#8ec5ff', label: 'R' },
@@ -59,7 +58,7 @@ const CHARACTERS = {
         { name: 'Ruban de mana', desc: '+25% vitesse, +10 portée.', cost: 250, mods: { cd: 0.8, range: 10 } },
         { name: 'Aqua arrive !', desc: 'Aqua apparaît : laser d\'eau (ralentit -10% / 10s) ou buff + purification d\'un allié.', cost: 600, mods: { dmg: 1.2 }, unlock: 'aqua' },
         { name: 'Bénédiction', desc: '+55% dégâts. Aqua tire plus souvent.', cost: 900, mods: { dmg: 1.55 }, unlock: 'aqua2' },
-        { name: 'EXPLOSION !', desc: 'Compétence active : explosion énorme (500% dégâts) puis Megumin est stun 30s.', cost: 1500, mods: { dmg: 1.3 }, unlock: 'explosion' },
+        { name: 'EXPLOSION !', desc: 'Compétence active : explosion énorme (3500% dégâts, zone géante) puis Megumin est stun 30s.', cost: 1500, mods: { dmg: 1.3 }, unlock: 'explosion' },
         { name: 'Pouvoir ultime', desc: '+85% dégâts, l\'Explosion recharge plus vite.', cost: 2400, mods: { dmg: 1.85 }, unlock: 'explosion2' },
       ],
     ],
@@ -75,7 +74,7 @@ const CHARACTERS = {
         { name: 'Aura dorée', desc: '+25% dégâts, +15 portée.', cost: 250, mods: { dmg: 1.25, range: 15 } },
         { name: 'Masenko', desc: 'Masenko : laser jaune en ligne qui remplace les kikohas, +90 portée.', cost: 550, mods: { dmg: 1.2 }, unlock: 'masenko' },
         { name: 'Ki surchargé', desc: '+55% dégâts, +33% vitesse.', cost: 850, mods: { dmg: 1.55, cd: 0.75 } },
-        { name: 'Kamehameha', desc: 'Compétence active : Kamehameha à une main (ligne énorme, 200% dégâts).', cost: 1400, mods: { dmg: 1.3 }, unlock: 'kamehameha' },
+        { name: 'Kamehameha', desc: 'Compétence active : Kamehameha à une main (ligne énorme, 2200% dégâts).', cost: 1400, mods: { dmg: 1.3 }, unlock: 'kamehameha' },
         { name: 'Pleine puissance', desc: '+85% dégâts, Kamehameha recharge plus vite.', cost: 2300, mods: { dmg: 1.85 }, unlock: 'kame2' },
       ],
       [
@@ -89,7 +88,7 @@ const CHARACTERS = {
     ],
   },
   bulma: {
-    id: 'bulma', name: 'Bulma', title: 'Génie de la Capsule Corp', rarity: 'SSR', cost: 150, maxPlace: 3, farm: true,
+    id: 'bulma', name: 'Bulma', title: 'Génie de la Capsule Corp', rarity: 'SSR', cost: 150, maxPlace: 1, farm: true,
     portrait: SPRITES.bulma.portrait, idle: 'bulma',
     base: { dmg: 0, range: 0, cd: 1 }, farmBase: { wave: 15 },
     pathNames: ['Motarde (💰 toutes les 10 s)', 'Capsule Corp (💰 par manche)'],
@@ -103,12 +102,12 @@ const CHARACTERS = {
         { name: 'Chasseuse de Dragon Balls', desc: '+34 💰 / 10 s. Chaque manche : 50% de trouver une Dragon Ball. Les 7 réunies = Shenron !', cost: 1300, tick: 34, unlock: 'dragonballs' },
       ],
       [
-        { name: 'Petit labo', desc: '+40 💰 par manche.', cost: 120, wave: 40 },
-        { name: 'Brevets Capsule', desc: '+75 💰 par manche.', cost: 200, wave: 75 },
-        { name: 'Capsule Corp', desc: 'La Capsule Corp apparaît : +130 💰 par manche.', cost: 340, wave: 130, unlock: 'capsule' },
-        { name: 'Nouvelle usine', desc: '+200 💰 par manche.', cost: 560, wave: 200 },
-        { name: 'Marché mondial', desc: '+300 💰 par manche.', cost: 900, wave: 300 },
-        { name: 'Empire Capsule', desc: '+450 💰 par manche.', cost: 1500, wave: 450 },
+        { name: 'Petit labo', desc: '+40 💰 par manche.', cost: 250, wave: 40 },
+        { name: 'Brevets Capsule', desc: '+75 💰 par manche.', cost: 450, wave: 75 },
+        { name: 'Capsule Corp', desc: 'La Capsule Corp apparaît : +130 💰 par manche.', cost: 800, wave: 130, unlock: 'capsule' },
+        { name: 'Nouvelle usine', desc: '+200 💰 par manche.', cost: 1400, wave: 200 },
+        { name: 'Marché mondial', desc: '+300 💰 par manche.', cost: 2400, wave: 300 },
+        { name: 'Empire Capsule', desc: '+450 💰 par manche.', cost: 3800, wave: 450 },
       ],
     ],
   },

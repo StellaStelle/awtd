@@ -149,19 +149,30 @@ function refreshExtras() { // Dragon Balls collectées + effets des vœux de She
   const parts = []; if (b.wishDmg > 0) parts.push('⚔️ +' + Math.round(b.wishDmg * 100) + '%'); if (b.enemyStun > 0) parts.push('❄️ ' + Math.ceil(b.enemyStun) + 's');
   $('hBuff').textContent = parts.join('  '); $('hBuff').classList.toggle('hidden', !parts.length);
 }
+const setT = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function refreshWaveBtn() {
   refreshExtras();
   const b = battle, bt = $('bWave'); if (!b) return; const last = b.wave >= b.waveCount();
-  if (b.over || last) { bt.disabled = true; bt.textContent = last ? 'Dernière vague' : '▶ Vague suiv.'; }
-  else if (!b.waveActive) { bt.disabled = false; bt.textContent = b.wave === 0 ? '▶ Vague 1' : '▶ Vague ' + (b.wave + 1); }
-  else if (b.canSkip()) { bt.disabled = false; bt.textContent = '⏭ Passer'; }
-  else { bt.disabled = true; bt.textContent = '⏭ ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'; }
+  if (b.over || last) { bt.disabled = true; setT(bt, last ? 'Dernière vague' : '▶ Vague suiv.'); }
+  else if (!b.waveActive) { bt.disabled = false; setT(bt, b.wave === 0 ? '▶ Vague 1' : '▶ Vague ' + (b.wave + 1)); }
+  else if (b.canSkip()) { bt.disabled = false; setT(bt, '⏭ Passer'); }
+  else { bt.disabled = true; setT(bt, '⏭ ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'); }
 }
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
   const c = CHARACTERS[u.id], st = b.stats(u), p = $('unitPanel'); p.classList.remove('hidden');
   let info = `Dégâts ${Math.round(st.dmg)} · Portée ${Math.round(st.range)}`;
   if (c.farm) { const f = b.farmStats(u); info = `💰 ${f.wave}/manche` + (f.tick ? ` · ${f.tick}/10 s (dans ${Math.ceil(u.farmT)} s)` : '') + (b.has(u, 'dragonballs') ? ` · 🐉 ${b.balls.size}/7` : ''); }
+  const key = u.uid + '|' + u.lv.join(',') + '|' + (b.has(u, 'explosion') || b.has(u, 'kamehameha') ? 1 : 0) + '|' + (b.has(u, 'dragonballs') ? 1 : 0);
+  if (p.dataset.key === key && p.querySelector('.path')) {
+    const set = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+    set(p.querySelector('.muted'), `Niveau ${u.lv[0]} | ${u.lv[1]} · ${info}`);
+    p.querySelectorAll('.up').forEach((bt) => { const nx = c.paths[+bt.dataset.p][u.lv[+bt.dataset.p]]; const d = !b.canUpgrade(u, +bt.dataset.p) || (nx && b.cash < nx.cost); if (bt.disabled !== d) bt.disabled = d; });
+    const ab = $('abil'); if (ab) { const d = u.id === 'megumin' ? (u.abCd > 0 || u.exhaust > 0 || u.stun > 0 || b.freeze) : (u.abCd > 0 || u.stun > 0 || b.freeze); if (ab.disabled !== d) ab.disabled = d; set(ab, (u.id === 'megumin' ? '💥 EXPLOSION ' : '🌊 KAMEHAMEHA ') + (u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : '')); }
+    set($('sell'), `Vendre (+${Math.floor(u.paid * 0.6)} 💰)`);
+    return;
+  }
+  p.dataset.key = key;
   let h = `<h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · ${info}</div><div class="paths">`;
   for (let i = 0; i < 2; i++) {
     const lv = u.lv[i], nxt = c.paths[i][lv], can = b.canUpgrade(u, i);
@@ -206,8 +217,13 @@ function playCinematic(kind, unit, done) {
   el.onclick = () => { if (kind !== 'trunks') end(); };
   if (kind === 'explosion') {
     intro(SPRITES.megumin.charge[0], 'EXPLOSION', '#ff5a1f', 'boom');
-    later(() => { el.innerHTML = '<img class="gif"><div class="tip">clic : passer</div>'; const im = el.querySelector('img'); let i = 0; const tick = () => { im.src = EXPLOSION_FRAMES[i % EXPLOSION_FRAMES.length]; i++; };
-      tick(); const iv = setInterval(tick, 70); timers.push(iv); Audio_.sfx('beam'); later(() => { clearInterval(iv); end(); }, 70 * 27 * 1.25); }, 1500);
+    const fb = () => { if (finished) return; el.innerHTML = '<div class="kglow" style="background:radial-gradient(circle,#fff,#ff5a1f 40%,transparent 70%)"></div>'; Audio_.sfx('beam'); later(end, 1800); };
+    later(() => {
+      const v = document.createElement('video'); v.src = 'assets/fx/explosion.mp4'; v.autoplay = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:100%;margin:auto;display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+      v.volume = Math.min(1, Save.data.opts.sfx * Save.data.opts.master * 1.2); let ok = false; v.onplaying = () => { ok = true; }; v.onended = end; v.onerror = fb;
+      el.innerHTML = '<div class="tip" style="z-index:2">clic : passer</div>'; el.prepend(v); v.play().catch(() => { v.muted = true; v.play().catch(fb); });
+      later(() => { if (!ok) fb(); }, 3000);
+    }, 1500);
   } else if (kind === 'kame') {
     const fallback = () => { if (finished) return; intro(SPRITES.gohan.kame[3], 'KAMEHAMEHA', '#4fb4ff', 'kame'); later(() => { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1800); }, 1500); };
     const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Math.min(1, Save.data.opts.sfx * Save.data.opts.master * 1.2);

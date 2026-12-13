@@ -19,7 +19,7 @@ const Img = {
   },
   preload() {
     const walk = (o) => { for (const k in o) { const v = o[k]; if (typeof v === 'string') this.get(v); else if (Array.isArray(v)) v.forEach((s) => this.get(s)); else if (v && typeof v === 'object') walk(v); } };
-    walk(SPRITES); EXPLOSION_FRAMES.forEach((s) => this.get(s));
+    walk(SPRITES);
   },
 };
 

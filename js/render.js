@@ -28,7 +28,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
   if (u.id === 'gohan' && u.tr) {
     const T = SPRITES.trunks, a = u.anim;
     if (u.stun > 0) { spr(ctx, SPRITES.gohan.down[0], u.x, u.y, SC.gohan, dir); return; }
-    const tf = (a && a.n === 'pairmas') ? frame(T.pairmas, a.t, a.d) : (a && a.n === 'pairkiki') ? frame(T.pairkiki, a.t, a.d) : T.idle[Math.floor(tm * 4 + 2) % 4];
+    const tf = (a && a.n === 'pairmas') ? frame(T.pairmas, a.t, a.d) : (a && a.n === 'kiki') ? frame(T.kiki, a.t, a.d) : T.idle[Math.floor(tm * 4 + 2) % 4];
     spr(ctx, tf, u.x - 22 * dir, u.y, SC.trunks, dir); spr(ctx, this.unitFrame(u, tm), u.x + 12 * dir, u.y, sc, dir);
   } else if (u.id === 'bulma') this.drawBulma(ctx, u, tm, sc, dir);
   else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
@@ -94,11 +94,11 @@ Battle.prototype.drawFx = function (ctx, f) {
   else if (f.k === 'ball') { const im = Img.get(SPRITES.fx.dballs[f.n - 1]); if (im.complete) { ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; const sz = 44 + 4 * Math.sin(k * 20); ctx.drawImage(im, f.x - sz / 2, f.y - 50 * k - sz / 2, sz, sz); ctx.globalAlpha = 1; } }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'laser') { ctx.globalAlpha = 1 - k * 0.6; ctx.strokeStyle = '#7ad7ff'; ctx.lineWidth = 12 * (1 - k) + 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.tx, f.ty); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha = 1; }
-  else if (f.k === 'beam') { const grow = Math.min(1, k * 6), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, im = Img.get(f.dbl ? SPRITES.fx.pairA : SPRITES.fx.masenko);
+  else if (f.k === 'beam') { const grow = Math.min(1, k * 6), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, im = Img.get(f.dbl ? SPRITES.fx.masenko : SPRITES.fx.masenko);
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'lighter';
     const offs = f.dbl ? [-f.w * 0.28, f.w * 0.28] : [0], h = f.w * (f.dbl ? 0.75 : 1.3) * (0.7 + 0.3 * Math.sin(f.t * 60));
     for (const o of offs) { if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, o - h / 2, f.len * grow, h); }
-    ctx.fillStyle = 'rgba(255,255,200,.55)'; ctx.fillRect(0, -f.w * 0.12, f.len * grow, f.w * 0.24); ctx.restore(); }
+    ctx.fillStyle = 'rgba(255,255,200,.45)'; const ch = f.dbl ? f.w * 0.1 : f.w * 0.24; for (const o of offs) ctx.fillRect(0, o - ch / 2, f.len * grow, ch); ctx.restore(); }
   else if (f.k === 'bigboom') { const r = 40 + 360 * Math.min(1, k * 1.6); ctx.globalAlpha = Math.max(0, 1 - k); const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, '#fff'); g.addColorStop(0.3, '#ffd24d'); g.addColorStop(0.65, '#ff5a1f'); g.addColorStop(1, 'rgba(120,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = `rgba(255,150,60,${(1 - k) * 0.9})`; for (let i = 0; i < 18; i++) { const a = i * 0.35 + 1, d = r * (0.5 + (i % 5) * 0.12); ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - k * 60, 10 * (1 - k) + 2, 0, 7); ctx.fill(); } }
 };

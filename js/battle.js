@@ -87,23 +87,23 @@ class Battle {
     if (!this.level.infinite) return this.level.waves[i];
     const n = i + 1, w = [{ t: 'normal', n: 5 + Math.floor(n * 1.6), gap: Math.max(0.35, 1.1 - n * 0.02) }];
     if (n >= 3 && n % 2 === 1) w.push({ t: 'haste', n: 4 + Math.floor(n * 0.9), gap: Math.max(0.3, 0.8 - n * 0.015) });
-    if (n >= 4) w.push({ t: 'powerful', n: 2 + Math.floor(n / 2), gap: 1.3, p: Math.min(8, 1 + Math.floor((n - 4) / 3)) });
-    if (n % 10 === 0) w.push({ t: 'boss', n: 1 + Math.floor(n / 30), gap: 3, hpMul: 0.6 + n / 14 });
+    if (n >= 4) w.push({ t: 'powerful', n: 2 + Math.floor(n / 2), gap: 1.3, p: Math.min(5, 1 + Math.floor((n - 4) / 3)) });
+    if (n % 10 === 0) w.push({ t: 'boss', n: 1 + Math.floor(n / 30), gap: 3, hpMul: 0.4 + n / 25 });
     return w;
   }
   spawn(g) {
-    const T = ENEMY_TYPES[g.t], k = this.level.infinite ? 1 + (this.wave - 1) * 0.2 + Math.pow(this.wave, 1.5) * 0.02 : 1 + (this.wave - 1) * 0.12;
+    const T = ENEMY_TYPES[g.t], w1 = this.wave - 1, k = this.level.infinite ? (1 + 0.16 * w1) * Math.pow(1.045, w1) : 1 + w1 * 0.12;
     this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1), max: T.hp * k * (g.hpMul || 1), p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
   }
   enemySpeed(e) {
-    const T = ENEMY_TYPES[e.type]; let s = T.speed;
+    const T = ENEMY_TYPES[e.type]; let s = T.speed * (this.level.infinite ? Math.min(1.5, 1 + 0.012 * (this.wave - 1)) : 1);
     if (e.type === 'haste') s *= Math.max(0.55, 3.4 - 2.9 * (e.d / this.total));
     if (e.slow > 0) s *= e.slowMul; return s;
   }
   /* ---- dégâts ---- */
   damage(e, n, color) {
     if (e.hp <= 0) return; e.hp -= n; e.hit = 0.1; this.float(e.x + rnd(-8, 8), e.y - 22, Math.round(n), color || '#fff');
-    if (e.hp <= 0) { this.cash += ENEMY_TYPES[e.type].reward; this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.4, c: ENEMY_TYPES[e.type].color }); this.hooks.change(); }
+    if (e.hp <= 0) { this.cash += Math.round(ENEMY_TYPES[e.type].reward * (this.level.infinite ? 1 + 0.06 * (this.wave - 1) : 1)); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.4, c: ENEMY_TYPES[e.type].color }); this.hooks.change(); }
   }
   burn(e, dps, dur) { e.burn = [{ dps, t: dur, tick: 0 }]; }
   slowE(e, m, dur) { e.slow = dur; e.slowMul = m; }
@@ -140,7 +140,7 @@ class Battle {
       for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps, '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
       if (this.enemyStun <= 0) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
       if (e.type === 'boss' && this.enemyStun <= 0) { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
-      if (e.d >= this.total) { e.hp = 0; e.leaked = true; this.baseHp -= e.type === 'boss' ? 10 : 1; this.shake = 0.4; this.hooks.change(); }
+      if (e.d >= this.total) { e.hp = 0; e.leaked = true; if (e.type === 'boss') this.baseHp = 0; else this.baseHp -= 1; this.shake = 0.4; this.hooks.change(); }
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0 && !e.leaked ? true : false);
     // unités
@@ -218,7 +218,7 @@ class Battle {
     const face = (tg) => { if (tg) u.face = tg.x >= u.x ? 1 : -1; };
     if (u.id === 'megumin') {
       const tg = this.eligible(u, s.range)[0];
-      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'melee', t: 0, d: 0.4 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); if (u.lv[0] >= 1) this.burn(tg, s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10), 5); }
+      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'melee', t: 0, d: 0.4 }; this.damage(tg, s.dmg * 0.45, '#ffe0a0'); Audio_.sfx('hit'); if (u.lv[0] >= 1) this.burn(tg, s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10), 5); }
       if (this.has(u, 'firePotion') && u.t.b <= 0) {
         const pr = s.range + 110, tg2 = this.eligible(u, pr)[0];
         if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
@@ -229,7 +229,7 @@ class Battle {
       const tg = this.eligible(u, s.range)[0];
       if (!mas) { // kikohas (remplacés par le Masenko dès qu'il est débloqué)
         if (u.barrage) { u.barrage.t -= dt; if (u.barrage.t <= 0 && u.barrage.left > 0) { u.barrage.t = 0.09; u.barrage.left--; const sx = u.x + u.face * 14 + (u.tr && u.barrage.left % 2 ? u.face * -30 : 0), ty = u.barrage.tg; this.proj.push({ k: 'kiki', x: sx, y: u.y - 26, tx: ty.x + rnd(-6, 6), ty: ty.y + rnd(-6, 6), speed: 520, dmg: u.barrage.each, cyan: u.tr }); Audio_.sfx('kiki'); } }
-        if (tg && u.t.a <= 0 && !u.barrage) { face(tg); u.t.a = s.cd; const balls = u.tr ? 10 : 5; u.barrage = { left: balls, t: 0, tg, each: (s.dmg * (u.tr ? 1.25 : 1)) / balls }; u.anim = { n: u.tr ? 'pairkiki' : 'kiki', t: 0, d: 0.1 * balls + 0.2 }; }
+        if (tg && u.t.a <= 0 && !u.barrage) { face(tg); u.t.a = s.cd; const balls = u.tr ? 10 : 5; u.barrage = { left: balls, t: 0, tg, each: (s.dmg * (u.tr ? 1.25 : 1)) / balls }; u.anim = { n: 'kiki', t: 0, d: 0.1 * balls + 0.2 }; }
         if (u.barrage && u.barrage.left <= 0) u.barrage = null;
       } else if (tg && u.t.a <= 0) { // Masenko : laser en ligne, plus de portée
         face(tg); u.t.a = s.cd * 1.7; u.anim = { n: 'mas', t: 0, d: 0.7 }; this.fireBeam(u, tg, { len: s.range + 120, w: 64, dmg: s.dmg * 2.4, delay: 0.3 });
@@ -296,7 +296,7 @@ class Battle {
     u.anim = { n: 'charge', t: 0, d: 3.2 }; u.face = c.x >= u.x ? 1 : -1;
     this.timers.push({ t: 2.4, f: () => { // gros impact
       this.flash = 1; this.shake = 1; Audio_.sfx('boom'); this.fx.push({ k: 'bigboom', x: c.x, y: c.y, t: 0, d: 1.4 });
-      this.aoe(c.x, c.y, 330, s.dmg * 5, { ring: '#ff5a1f', burn: u.lv[0] >= 1 ? s.dmg * 0.1 : 0 }); this.aoe(c.x, c.y, 220, 0, { ring: '#ffd24d' }); } });
+      this.aoe(c.x, c.y, 380, s.dmg * 35, { ring: '#ff5a1f', burn: u.lv[0] >= 1 ? s.dmg * 0.1 : 0 }); this.aoe(c.x, c.y, 220, 0, { ring: '#ffd24d' }); } });
     this.timers.push({ t: 3.6, f: () => { this.cutscene = null; this.freeze = false; u.exhaust = 30; u.abCd = this.has(u, 'explosion2') ? 50 : 70; this.hooks.change(); } });
   }
   runKame(u) {
@@ -304,7 +304,7 @@ class Battle {
     const l = Math.hypot(dir.x, dir.y) || 1, nx = dir.x / l, ny = dir.y / l, s = this.stats(u); u.face = nx >= 0 ? 1 : -1;
     this.cutscene = { k: 'kame', x: u.x, y: u.y - 30, nx, ny, t: 0 }; u.anim = { n: 'kame', t: 0, d: 2.6 };
     this.timers.push({ t: 1.3, f: () => { this.flash = 0.7; this.shake = 0.8; Audio_.sfx('beam'); Audio_.sfx('boom');
-      for (const e of this.enemies) { if (e.hp <= 0) continue; const px = e.x - u.x, py = e.y - (u.y - 30), t = px * nx + py * ny; if (t > 0 && Math.abs(px * ny - py * nx) < 80) this.damage(e, s.dmg * 2, '#9fe9ff'); } } });
+      for (const e of this.enemies) { if (e.hp <= 0) continue; const px = e.x - u.x, py = e.y - (u.y - 30), t = px * nx + py * ny; if (t > 0 && Math.abs(px * ny - py * nx) < 80) this.damage(e, s.dmg * 22, '#9fe9ff'); } } });
     this.timers.push({ t: 2.7, f: () => { this.cutscene = null; this.freeze = false; u.abCd = this.has(u, 'kame2') ? 45 : 60; this.hooks.change(); } });
   }
 }
