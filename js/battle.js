@@ -239,7 +239,7 @@ class Battle {
       }
       if (this.has(u, 'gkame') && u.t.c <= 0) {
         const tk = this.eligible(u, s.range + 40)[0];
-        if (tk) { face(tk); u.t.c = this.has(u, 'gkame3') ? 1.9 : this.has(u, 'gkame2') ? 2.5 : 3.2; u.anim = { n: 'gkame', t: 0, d: 0.9 }; this.fireBeam(u, tk, { len: s.range + 150, w: this.has(u, 'gkame3') ? 70 : 46, dmg: s.dmg * 3.2, delay: 0.45, kind: 'kame' }); }
+        if (tk) { face(tk); u.t.c = this.has(u, 'gkame3') ? 3.8 : this.has(u, 'gkame2') ? 4.6 : 5.5; u.anim = { n: 'gkame', t: 0, d: 0.9 }; this.fireBeam(u, tk, { len: s.range + 150, w: this.has(u, 'gkame3') ? 70 : 46, dmg: s.dmg * 2.4, delay: 0.45, kind: 'kame' }); }
       }
       if (tg && u.t.a <= 0 && !this.has(u, 'staff') && !this.has(u, 'gkame')) { face(tg); u.t.a = s.cd; u.anim = { n: 'punch', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); }
     } else if (u.id === 'gohan') {
