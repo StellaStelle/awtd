@@ -39,6 +39,7 @@ class Battle {
     const c = CHARACTERS[u.id]; const s = { dmg: c.base.dmg, range: c.base.range, cd: c.base.cd };
     for (let p = 0; p < 2; p++) for (let i = 0; i < u.lv[p]; i++) { const m = c.paths[p][i].mods || {}; if (m.dmg) s.dmg *= m.dmg; if (m.range) s.range += m.range; if (m.cd) s.cd *= m.cd; }
     if (this.has(u, 'masenko')) s.range += 90;
+    if (u.id === 'goku') s.dmg *= 1 + 0.05 * Math.min(5, this.units.length - 1);
     s.dmg *= 1 + this.wishDmg;
     if (u.buff > 0) s.dmg *= 1.25; if (u.weak > 0) s.dmg *= 0.6; if (u.half > 0) s.dmg *= 0.5;
     return s;
@@ -229,6 +230,18 @@ class Battle {
         if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
           this.proj.push({ k: 'potion', rot: 0, x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
       }
+    } else if (u.id === 'goku') {
+      const tg = this.eligible(u, s.range)[0];
+      if (this.has(u, 'staff') && u.t.b <= 0) {
+        const all = this.eligible(u, s.range * 0.95);
+        if (all.length) { face(all[0]); u.t.b = this.has(u, 'staff3') ? 2.8 : this.has(u, 'staff2') ? 3.5 : 4.5; u.t.a = Math.max(u.t.a, 0.8); u.anim = { n: 'staff', t: 0, d: 0.8 }; Audio_.sfx('potion');
+          this.timers.push({ t: 0.35, f: () => { let n = 0; for (const e of this.eligible(u, s.range * 0.95)) { this.damage(e, s.dmg * 2.2, '#ff8a8a'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffb0b0' }); n++; } this.fx.push({ k: 'ring', x: u.x, y: u.y - 20, r: s.range * 0.95, t: 0, d: 0.45, c: '#ff5a5a' }); Audio_.sfx('hit'); } }); }
+      }
+      if (this.has(u, 'gkame') && u.t.c <= 0) {
+        const tk = this.eligible(u, s.range + 40)[0];
+        if (tk) { face(tk); u.t.c = this.has(u, 'gkame3') ? 1.9 : this.has(u, 'gkame2') ? 2.5 : 3.2; u.t.a = Math.max(u.t.a, 0.9); u.anim = { n: 'gkame', t: 0, d: 0.9 }; this.fireBeam(u, tk, { len: s.range + 150, w: this.has(u, 'gkame3') ? 70 : 46, dmg: s.dmg * 3.2, delay: 0.45, kind: 'kame' }); }
+      }
+      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'punch', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); }
     } else if (u.id === 'gohan') {
       const mas = this.has(u, 'masenko'), dbl = this.has(u, 'doubleMasenko');
       const tg = this.eligible(u, s.range)[0];
@@ -253,14 +266,14 @@ class Battle {
     const hit = new Set(); Audio_.sfx('beam');
     origins.forEach((og, i) => {
       const dx = pr.x - og.x, dy = (pr.y - 6) - og.y, l = Math.hypot(dx, dy) || 1;
-      this.beams.push({ u, sx: og.x, sy: og.y, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, hit, started: false });
+      this.beams.push({ u, sx: og.x, sy: og.y, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, kind: o.kind, hit, started: false });
     });
   }
   updateBeams(dt) {
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
       if (b.delay > 0) { b.delay -= dt; if (b.delay > 0) continue; }
-      if (!b.started) { b.started = true; this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: false }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
+      if (!b.started) { b.started = true; this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: false, kind: b.kind }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
       b.t += dt;
       for (const e of this.enemies) {
         if (e.hp <= 0 || b.hit.has(e.id) || e.p > this.ups(b.u)) continue;

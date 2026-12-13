@@ -1,5 +1,5 @@
 /* ==========  RENDU  ========== */
-const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75 };
+const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5 };
 function spr(ctx, src, x, y, scale, flip = 1, alpha = 1) { // pieds ancrés en (x,y)
   const im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
   const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
@@ -10,6 +10,7 @@ const frame = (arr, t, d) => arr[Math.min(arr.length - 1, Math.floor((t / d) * a
 Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
+  if (u.id === 'goku') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'punch' ? frame(S.punch, a.t, a.d) : a.n === 'staff' ? frame(S.staff, a.t, a.d) : a.n === 'gkame' ? frame(S.kame, a.t, a.d) : idle; return idle; }
   if (u.id === 'megumin') {
     if (u.exhaust > 0) return S.down[0]; if (u.stun > 0) return S.stun[0];
     if (a) return a.n === 'melee' ? frame(S.melee, a.t, a.d) : a.n === 'throw' ? frame(S.throw, a.t, a.d) : S.charge[0];
@@ -105,7 +106,7 @@ Battle.prototype.drawFx = function (ctx, f) {
   else if (f.k === 'bless') { const h = 140 * Math.min(1, k * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; const g = ctx.createLinearGradient(0, f.y - h, 0, f.y); g.addColorStop(0, 'rgba(200,250,255,0)'); g.addColorStop(1, 'rgba(160,240,255,.9)'); ctx.fillStyle = g; ctx.fillRect(f.x - 28 * (1 - k * 0.5), f.y - h, 56 * (1 - k * 0.5), h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'laser') { ctx.globalAlpha = 1 - k * 0.6; ctx.strokeStyle = '#7ad7ff'; ctx.lineWidth = 12 * (1 - k) + 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.tx, f.ty); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha = 1; }
-  else if (f.k === 'beam') { const grow = Math.min(1, k * 6), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, im = Img.get(f.dbl ? SPRITES.fx.masenko : SPRITES.fx.masenko);
+  else if (f.k === 'beam') { const grow = Math.min(1, k * 6), fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, im = Img.get(f.kind === 'kame' ? SPRITES.fx.kame : SPRITES.fx.masenko);
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'lighter';
     const offs = f.dbl ? [-f.w * 0.28, f.w * 0.28] : [0], h = f.w * (f.dbl ? 0.75 : 1.3) * (0.7 + 0.3 * Math.sin(f.t * 60));
     for (const o of offs) { if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, o - h / 2, f.len * grow, h); }

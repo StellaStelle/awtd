@@ -16,6 +16,7 @@ const Save = {
   load() {
     try { this.data = Object.assign(this.defaults(), JSON.parse(localStorage.getItem(this.key) || '{}')); } catch (e) { this.data = this.defaults(); }
     this.data.opts = Object.assign(this.defaults().opts, this.data.opts);
+    if (!this.data.starter) { this.data.starter = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.goku) this.data.owned.goku = 1; if (this.data.team.length < 5 && !this.data.team.includes('goku')) this.data.team.push('goku'); }
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {} },
   reset() { this.data = this.defaults(); this.save(); },

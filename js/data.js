@@ -12,6 +12,7 @@ const SPRITES = {
     moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
+  goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
   gohan: {
     idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
     down: [A('gohan/down')], aura: [A('gohan/aura')], portrait: A('gohan/portrait'),
@@ -39,6 +40,35 @@ const MAX_LEVEL = 6;
 
 /* Chaque upgrade : name, desc, cost (en cash de combat), mods = bonus de stats cumulés */
 const CHARACTERS = {
+  goku: {
+    id: 'goku', name: 'Goku (enfant)', title: 'Le petit garçon à la queue de singe', rarity: 'R', cost: 100, maxPlace: 3,
+    portrait: SPRITES.goku.portrait, idle: 'goku',
+    base: { dmg: 30, range: 95, cd: 1.0 },
+    pathNames: ['Bâton magique', 'Kamehameha'],
+    passives: [
+      { n: 'Esprit combatif', d: '+5% de dégâts par autre tour posée sur le terrain (max +25%).', p: 0, lv: 0 },
+      { n: 'Bâton magique', d: 'Fait tourner son bâton : frappe TOUS les ennemis dans sa portée (petite portée, long délai).', p: 0, lv: 2 },
+      { n: 'Kamehameha', d: 'Tire un Kamehameha en ligne (portée un peu plus grande, délai plus court).', p: 1, lv: 2 },
+    ],
+    paths: [
+      [
+        { name: 'Entraînement', desc: '+35% dégâts.', cost: 80, mods: { dmg: 1.35 } },
+        { name: 'Bâton magique', desc: 'Fait tourner son bâton : frappe tous les ennemis à portée (zone, long délai).', cost: 140, mods: { dmg: 1.1 }, unlock: 'staff' },
+        { name: 'Poigne ferme', desc: '+40% dégâts, +10 portée.', cost: 260, mods: { dmg: 1.4, range: 10 } },
+        { name: 'Rotation rapide', desc: 'Le bâton tourne plus souvent.', cost: 420, mods: { dmg: 1.2 }, unlock: 'staff2' },
+        { name: 'Force du singe', desc: '+60% dégâts.', cost: 700, mods: { dmg: 1.6 } },
+        { name: 'Maître du bâton', desc: '+80% dégâts, rotation encore plus rapide.', cost: 1100, mods: { dmg: 1.8 }, unlock: 'staff3' },
+      ],
+      [
+        { name: 'Concentration', desc: '+35% dégâts.', cost: 80, mods: { dmg: 1.35 } },
+        { name: 'Kamehameha', desc: 'Tire un Kamehameha en ligne (portée plus grande, délai plus court).', cost: 140, mods: { dmg: 1.1, range: 30 }, unlock: 'gkame' },
+        { name: 'Ki croissant', desc: '+40% dégâts, +15 portée.', cost: 260, mods: { dmg: 1.4, range: 15 } },
+        { name: 'Kamehameha rapide', desc: 'Le Kamehameha se recharge plus vite.', cost: 420, mods: { dmg: 1.2 }, unlock: 'gkame2' },
+        { name: 'Ki explosif', desc: '+60% dégâts.', cost: 700, mods: { dmg: 1.6 } },
+        { name: 'Kamehameha ultime', desc: '+80% dégâts, rayon plus large et encore plus rapide.', cost: 1100, mods: { dmg: 1.8 }, unlock: 'gkame3' },
+      ],
+    ],
+  },
   megumin: {
     id: 'megumin', name: 'Megumin', title: 'Archimage de l\'Explosion', rarity: 'LR', cost: 250, maxPlace: 2,
     portrait: SPRITES.megumin.portrait, idle: 'megumin',
@@ -130,8 +160,8 @@ const CHARACTERS = {
   },
 };
 const BANNER_TEST = {
-  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR)',
-  pools: { R: [], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
+  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku (R)',
+  pools: { R: ['goku'], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
 };
 
 /* Ennemis */

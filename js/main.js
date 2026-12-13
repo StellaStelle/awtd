@@ -311,7 +311,7 @@ function showPassives(ids, units) {
   const lvOf = (id, p) => units ? Math.max(0, ...units.filter((u) => u.id === id).map((u) => u.lv[p])) : null;
   m.innerHTML = '<div class="pbox"><button class="pclose">✖</button><h3>📜 Passifs</h3>' + ids.map((id) => { const c = CHARACTERS[id];
     return `<div class="pchar"><b>${c.name}</b>` + (c.passives || []).map((ps) => { const have = units ? lvOf(id, ps.p) >= ps.lv : null;
-      return `<div class="pitem ${have === true ? 'on' : have === false ? 'off' : ''}"><div><b>${have === true ? '✔ ' : have === false ? '🔒 ' : ''}${ps.n}</b> <small>(${c.pathNames[ps.p].split(' (')[0]} · niv. ${ps.lv})</small></div><small>${ps.d}</small></div>`; }).join('') + '</div>'; }).join('') + '</div>';
+      return `<div class="pitem ${have === true ? 'on' : have === false ? 'off' : ''}"><div><b>${have === true ? '✔ ' : have === false ? '🔒 ' : ''}${ps.n}</b> <small>(${ps.lv === 0 ? 'toujours actif' : c.pathNames[ps.p].split(' (')[0] + ' · niv. ' + ps.lv})</small></div><small>${ps.d}</small></div>`; }).join('') + '</div>'; }).join('') + '</div>';
   m.classList.remove('hidden'); m.onclick = (e) => { if (e.target === m || e.target.classList.contains('pclose')) m.classList.add('hidden'); };
 }
 function applyUser() {
