@@ -40,6 +40,7 @@ Battle.prototype.drawBulma = function (ctx, u, tm, sc, dir) {
   const S = SPRITES.bulma, a = u.anim && u.anim.n === 'cheer' ? u.anim : null, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 12 : 0;
   if (this.has(u, 'capsule')) spr(ctx, S.capsule, u.x + 64, u.y - 2, 0.95, 1); // la Capsule Corp à côté d'elle
   if (u.stun > 0) { spr(ctx, S.down[0], u.x, u.y, sc, dir); return; }
+  if (u.lv[1] > 0 && u.lv[1] >= u.lv[0]) { const bob = Math.sin(tm * 3 + u.uid) * 1.5; spr(ctx, S.lab, u.x, u.y - bob - hop, sc, dir); return; }
   if (this.has(u, 'moto')) { const bob = Math.sin(tm * 4 + u.uid) * 2.5; spr(ctx, S.moto, u.x, u.y - 6 - bob - hop, 1.05, 1); return; }
   spr(ctx, a ? frame(S.cheer, a.t, a.d) : S.idle[Math.floor(tm * 1.6) % S.idle.length], u.x, u.y - hop, sc, dir);
 };

@@ -9,7 +9,7 @@ const SPRITES = {
   },
   bulma: {
     idle: seq('bulma', 'idle', 2), cheer: seq('bulma', 'cheer', 2), down: [A('bulma/down')],
-    moto: A('bulma/moto'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
+    moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   gohan: {
