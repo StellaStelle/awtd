@@ -234,14 +234,14 @@ class Battle {
       const tg = this.eligible(u, s.range)[0];
       if (this.has(u, 'staff') && u.t.b <= 0) {
         const all = this.eligible(u, s.range * 0.95);
-        if (all.length) { face(all[0]); u.t.b = this.has(u, 'staff3') ? 2.8 : this.has(u, 'staff2') ? 3.5 : 4.5; u.t.a = Math.max(u.t.a, 0.8); u.anim = { n: 'staff', t: 0, d: 0.8 }; Audio_.sfx('potion');
+        if (all.length) { face(all[0]); u.t.b = this.has(u, 'staff3') ? 2.8 : this.has(u, 'staff2') ? 3.5 : 4.5; u.anim = { n: 'staff', t: 0, d: 0.8 }; Audio_.sfx('potion');
           this.timers.push({ t: 0.35, f: () => { let n = 0; for (const e of this.eligible(u, s.range * 0.95)) { this.damage(e, s.dmg * 2.2, '#ff8a8a'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffb0b0' }); n++; } this.fx.push({ k: 'ring', x: u.x, y: u.y - 20, r: s.range * 0.95, t: 0, d: 0.45, c: '#ff5a5a' }); Audio_.sfx('hit'); } }); }
       }
       if (this.has(u, 'gkame') && u.t.c <= 0) {
         const tk = this.eligible(u, s.range + 40)[0];
-        if (tk) { face(tk); u.t.c = this.has(u, 'gkame3') ? 1.9 : this.has(u, 'gkame2') ? 2.5 : 3.2; u.t.a = Math.max(u.t.a, 0.9); u.anim = { n: 'gkame', t: 0, d: 0.9 }; this.fireBeam(u, tk, { len: s.range + 150, w: this.has(u, 'gkame3') ? 70 : 46, dmg: s.dmg * 3.2, delay: 0.45, kind: 'kame' }); }
+        if (tk) { face(tk); u.t.c = this.has(u, 'gkame3') ? 1.9 : this.has(u, 'gkame2') ? 2.5 : 3.2; u.anim = { n: 'gkame', t: 0, d: 0.9 }; this.fireBeam(u, tk, { len: s.range + 150, w: this.has(u, 'gkame3') ? 70 : 46, dmg: s.dmg * 3.2, delay: 0.45, kind: 'kame' }); }
       }
-      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'punch', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); }
+      if (tg && u.t.a <= 0 && !this.has(u, 'staff') && !this.has(u, 'gkame')) { face(tg); u.t.a = s.cd; u.anim = { n: 'punch', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffe0a0'); Audio_.sfx('hit'); }
     } else if (u.id === 'gohan') {
       const mas = this.has(u, 'masenko'), dbl = this.has(u, 'doubleMasenko');
       const tg = this.eligible(u, s.range)[0];
