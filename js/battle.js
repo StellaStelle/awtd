@@ -8,7 +8,7 @@ class Battle {
   constructor(canvas, level, teamIds, hooks) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.level = level; this.hooks = hooks;
     this.team = teamIds; this.cash = level.startCash; this.baseHp = level.baseHp; this.maxBaseHp = level.baseHp;
-    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.fx = []; this.texts = []; this.timers = [];
+    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.pclones = []; this.fx = []; this.texts = []; this.timers = [];
     this.wave = 0; this.waveT = 0; this.awarded = 0; this.earned = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
     this.shake = 0; this.flash = 0; this.placing = null; this.mouse = { x: 0, y: 0 }; this.selected = null; this.auto = false;
     // chemin
@@ -64,6 +64,7 @@ class Battle {
     if (!this.canUpgrade(u, p)) return false; const cost = this.upCost(u, p); if (this.cash < cost) return false;
     this.cash -= cost; const upg = CHARACTERS[u.id].paths[p][u.lv[p]]; u.lv[p]++; u.paid += cost; Audio_.sfx('upgrade');
     this.float(u.x, u.y - 70, 'LEVEL UP', '#ffe36e');
+    if (upg.unlock === 'kclone') this.makeKclones(u);
     if (upg.unlock === 'aqua') { u.aq = { t: 2, x: u.x + 38, y: u.y + 4, anim: 0 }; }
     if (upg.unlock === 'trunks') {
       u.tr = true; this.freeze = true; u.trans = { t: 0, d: 3.2 }; Audio_.jingle('kame'); this.float(u.x, u.y - 120, 'TRUNKS ARRIVE !', '#ffe45e');
@@ -153,6 +154,7 @@ class Battle {
     for (const u of this.units) this.updateUnit(u, dt);
     this.updateBeams(dt);
     // projectiles
+    this.updatePclones(dt);
     for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
@@ -230,6 +232,28 @@ class Battle {
         if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
           this.proj.push({ k: 'potion', rot: 0, x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
       }
+    } else if (u.id === 'naruto') {
+      const pc = this.has(u, 'pclone'), kc = this.has(u, 'kclone');
+      const tg = this.eligible(u, s.range)[0];
+      if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'throw', t: 0, d: 0.3 }; this.throwKunai(u.x + u.face * 14, u.y - 30, tg, s.dmg * (pc ? 0.65 : 1)); }
+      if (kc) {
+        if (!u.kc) this.makeKclones(u);
+        const rate = this.has(u, 'kclone3') ? 0.55 : this.has(u, 'kclone2') ? 0.7 : 0.85;
+        for (const c of u.kc) {
+          if (c.anim) { c.anim.t += dt; if (c.anim.t >= c.anim.d) c.anim = null; }
+          c.t -= dt; if (c.t > 0) continue;
+          const cx = u.x + c.ox, e = this.enemies.filter((e) => e.hp > 0 && e.p <= this.ups(u) && Math.hypot(e.x - cx, e.y - u.y) <= s.range).sort((a, b) => b.d - a.d)[0];
+          if (e) { c.t = s.cd * rate; c.face = e.x >= cx ? 1 : -1; c.anim = { t: 0, d: 0.3 }; this.throwKunai(cx + c.face * 14, u.y - 30, e, s.dmg * 0.5); } else c.t = 0.15;
+        }
+      }
+      if (pc && this.waveActive) {
+        const cap = this.has(u, 'pclone3') ? 4 : this.has(u, 'pclone2') ? 3 : 2, every = this.has(u, 'pclone3') ? 15 : this.has(u, 'pclone2') ? 18 : 22;
+        u.pcT = (u.pcT === undefined ? 3 : u.pcT) - dt;
+        if (u.pcT <= 0 && this.pclones.filter((c) => c.owner === u).length < cap) {
+          u.pcT = every; const life = this.has(u, 'pclone3') ? 26 : this.has(u, 'pclone2') ? 20 : 14, p0 = this.posAt(this.total - 8);
+          this.pclones.push({ owner: u, d: this.total - 8, x: p0.x, y: p0.y, life, t: 0.3, face: -1, anim: null, walk: 0 }); this.fx.push({ k: 'smoke', x: p0.x, y: p0.y, t: 0, d: 0.5 }); Audio_.sfx('place');
+        }
+      }
     } else if (u.id === 'goku') {
       const tg = this.eligible(u, s.range)[0];
       if (this.has(u, 'staff') && u.t.b <= 0) {
@@ -256,6 +280,18 @@ class Battle {
         const tg2 = this.eligible(u, s.range + 60)[0];
         if (tg2) { face(tg2); u.t.b = 6.5; u.anim = { n: 'pairmas', t: 0, d: 1.2 }; this.fireBeam(u, tg2, { len: s.range + 200, w: 70, dmg: s.dmg * 4.5, delay: 0.35, dbl: true }); }
       }
+    }
+  }
+  makeKclones(u) { u.kc = [{ ox: -36, t: 0.2, anim: null, face: 1 }, { ox: 36, t: 0.5, anim: null, face: 1 }]; for (const c of u.kc) this.fx.push({ k: 'smoke', x: u.x + c.ox, y: u.y, t: 0, d: 0.5 }); }
+  throwKunai(x, y, tg, dmg) { this.proj.push({ k: 'kunai', x, y, tx: tg.x, ty: tg.y, tg, speed: 560, dmg }); Audio_.sfx('kiki'); }
+  updatePclones(dt) {
+    for (let i = this.pclones.length - 1; i >= 0; i--) {
+      const c = this.pclones[i]; c.life -= dt;
+      if (c.life <= 0 || c.d <= 0 || !this.units.includes(c.owner)) { this.fx.push({ k: 'smoke', x: c.x, y: c.y, t: 0, d: 0.5 }); this.pclones.splice(i, 1); continue; }
+      const s = this.stats(c.owner); if (c.anim) { c.anim.t += dt; if (c.anim.t >= c.anim.d) c.anim = null; }
+      c.t -= dt; const near = this.enemies.filter((e) => e.hp > 0 && e.p <= this.ups(c.owner) && Math.hypot(e.x - c.x, e.y - c.y) < 60).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+      if (near) { c.face = near.x >= c.x ? 1 : -1; if (c.t <= 0) { c.t = 0.7; c.anim = { t: 0, d: 0.3 }; this.damage(near, s.dmg * 1.5, '#ffd9a0'); this.fx.push({ k: 'puff', x: near.x, y: near.y, t: 0, d: 0.25, c: '#ffd9a0' }); Audio_.sfx('hit'); } }
+      else { c.d -= 46 * dt; const p = this.posAt(c.d); c.face = p.x >= c.x ? 1 : -1; if (Math.abs(p.x - c.x) < 0.01) c.face = c.face; c.x = p.x; c.y = p.y; c.walk += dt; }
     }
   }
   /* Rayon (Masenko) : visée anticipée sur la cible, puis le rayon reste actif ~0.55s et touche
@@ -300,8 +336,10 @@ class Battle {
   updateProj(p, dt) {
     if (p.k === 'potion') { p.t += dt; p.rot += dt * 11; const f = Math.min(1, p.t / p.d); p.x = p.sx + (p.tx - p.sx) * f; p.y = p.sy + (p.ty - p.sy) * f - Math.sin(f * Math.PI) * 90;
       if (f >= 1) { this.aoe(p.tx, p.ty, p.ex ? 115 : 75, p.dmg, { burn: p.burn, ring: p.ex ? '#ff6a2b' : '#ffb347' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#ff7a2b' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, p.ex ? 0.25 : 0.1); return true; } return false; }
+    if (p.k === 'kunai' && p.tg && p.tg.hp > 0) { p.tx = p.tg.x; p.ty = p.tg.y - 4; }
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; p.ang = Math.atan2(dy, dx);
     if (d <= st) { if (p.k === 'kiki') { const near = this.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) < 38).sort((a, b) => b.d - a.d)[0]; if (near) this.damage(near, p.dmg, '#ffe96e'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.25, c: '#ffe96e' }); }
+      else if (p.k === 'kunai') { if (p.tg && p.tg.hp > 0) { this.damage(p.tg, p.dmg, '#cfe3ff'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.2, c: '#cfe3ff' }); } }
       else if (p.k === 'masenko') { this.aoe(p.tx, p.ty, p.r, p.dmg, { ring: '#ffe96e' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#fff4a0' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.25); }
       return true; }
     p.x += (dx / d) * st; p.y += (dy / d) * st; return false;

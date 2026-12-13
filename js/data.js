@@ -12,6 +12,7 @@ const SPRITES = {
     moto: A('bulma/moto'), lab: A('bulma/lab'), capsule: A('bulma/capsule'), portrait: A('bulma/portrait'),
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
+  naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
   gohan: {
     idle: seq('gohan', 'idle', 6), kiki: seq('gohan', 'kiki', 4), mas: seq('gohan', 'mas', 5), kame: seq('gohan', 'kame', 7),
@@ -40,6 +41,35 @@ const MAX_LEVEL = 6;
 
 /* Chaque upgrade : name, desc, cost (en cash de combat), mods = bonus de stats cumulés */
 const CHARACTERS = {
+  naruto: {
+    id: 'naruto', name: 'Naruto (enfant)', title: 'Le petit ninja qui veut devenir Hokage', rarity: 'R', cost: 100, maxPlace: 3,
+    portrait: SPRITES.naruto.portrait, idle: 'naruto',
+    base: { dmg: 18, range: 135, cd: 0.95 },
+    pathNames: ['Clones de la route', 'Clones kunai'],
+    passives: [
+      { n: 'Clones d\'attaque', d: 'Les clones kunai font 50% des dégâts de Naruto ; les clones de la route en font 150%.', p: 0, lv: 0 },
+      { n: 'Clones de la route', d: 'Ses kunai restent faibles, mais il invoque un clone sur le chemin, côté base, qui remonte vers les ennemis (un toutes les ~22 s).', p: 0, lv: 3 },
+      { n: 'Clones kunai', d: '2 clones apparaissent à ses côtés et lancent des kunai en rafale (50% des dégâts).', p: 1, lv: 3 },
+    ],
+    paths: [
+      [
+        { name: 'Entraînement ninja', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },
+        { name: 'Kunai affûtés', desc: '+25% dégâts, +10 portée.', cost: 100, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Clone de la route', desc: 'Ses kunai deviennent plus faibles, mais un clone apparaît sur le chemin côté base toutes les ~22 s (150% des dégâts).', cost: 180, mods: { dmg: 1.1 }, unlock: 'pclone' },
+        { name: 'Chakra amélioré', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
+        { name: 'Invocation rapide', desc: 'Un clone toutes les ~18 s, qui dure plus longtemps. +30% dégâts.', cost: 500, mods: { dmg: 1.3 }, unlock: 'pclone2' },
+        { name: 'Armée de clones', desc: 'Un clone toutes les ~15 s, jusqu\'à 4 en même temps. +60% dégâts.', cost: 780, mods: { dmg: 1.6 }, unlock: 'pclone3' },
+      ],
+      [
+        { name: 'Visée', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },
+        { name: 'Lancer rapide', desc: '+25% dégâts, +10 portée.', cost: 100, mods: { dmg: 1.2, range: 10, cd: 0.9 } },
+        { name: 'Clones kunai', desc: '2 clones apparaissent à ses côtés et spamment des kunai (50% des dégâts chacun).', cost: 180, mods: { dmg: 1.1 }, unlock: 'kclone' },
+        { name: 'Pluie de kunai', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
+        { name: 'Clones agiles', desc: 'Les clones lancent plus vite. +30% dégâts.', cost: 500, mods: { dmg: 1.3 }, unlock: 'kclone2' },
+        { name: 'Tempête de kunai', desc: '+60% dégâts, les clones lancent encore plus vite.', cost: 780, mods: { dmg: 1.6 }, unlock: 'kclone3' },
+      ],
+    ],
+  },
   goku: {
     id: 'goku', name: 'Goku (enfant)', title: 'Le petit garçon à la queue de singe', rarity: 'R', cost: 100, maxPlace: 3,
     portrait: SPRITES.goku.portrait, idle: 'goku',
@@ -160,8 +190,8 @@ const CHARACTERS = {
   },
 };
 const BANNER_TEST = {
-  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku (R)',
-  pools: { R: ['goku'], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
+  id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku & Naruto (R)',
+  pools: { R: ['goku', 'naruto'], SR: [], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
 };
 
 /* Ennemis */
