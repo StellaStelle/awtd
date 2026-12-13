@@ -1,3 +1,4 @@
+const PAIR_SPREAD = 34;
 /* ==========  MOTEUR DE COMBAT  ========== */
 const W = 1280, H = 720;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -13,7 +14,7 @@ class Battle {
     // chemin
     this.pts = level.path.map((p) => ({ x: p[0], y: p[1] })); this.segs = []; this.total = 0;
     for (let i = 0; i < this.pts.length - 1; i++) { const a = this.pts[i], b = this.pts[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y); this.segs.push({ a, b, l, s: this.total }); this.total += l; }
-    this.balls = new Set(); this.wishDmg = 0; this.enemyStun = 0; this.extraPlace = {}; this.rounds = 0; this.pendingShenron = false;
+    this.balls = new Set(); this.wishDmg = 0; this.enemyStun = 0; this.extraPlace = {}; this.rounds = 0; this.pendingShenron = false; this.slotWish = false;
     this.uid = 1;
   }
   posAt(d) {
@@ -63,7 +64,10 @@ class Battle {
     this.cash -= cost; const upg = CHARACTERS[u.id].paths[p][u.lv[p]]; u.lv[p]++; u.paid += cost; Audio_.sfx('upgrade');
     this.float(u.x, u.y - 70, 'LEVEL UP', '#ffe36e');
     if (upg.unlock === 'aqua') { u.aq = { t: 2, x: u.x + 38, y: u.y + 4, anim: 0 }; }
-    if (upg.unlock === 'trunks') { u.tr = true; this.freeze = true; this.hooks.cinematic('trunks', u, () => { this.freeze = false; }); }
+    if (upg.unlock === 'trunks') {
+      u.tr = true; this.freeze = true; u.trans = { t: 0, d: 3.2 }; Audio_.jingle('kame'); this.float(u.x, u.y - 120, 'TRUNKS ARRIVE !', '#ffe45e');
+      this.timers.push({ t: 0.8, f: () => Audio_.sfx('beam') }, { t: 1.4, f: () => { Audio_.sfx('upgrade'); this.flash = 0.5; } }, { t: 3.2, f: () => { u.trans = null; this.freeze = false; this.flash = 0.4; Audio_.sfx('lr'); } });
+    }
     if (upg.unlock === 'explosion' || upg.unlock === 'kamehameha') u.abCd = 5;
     this.hooks.change(); return true;
   }
@@ -92,8 +96,8 @@ class Battle {
     return w;
   }
   spawn(g) {
-    const T = ENEMY_TYPES[g.t], w1 = this.wave - 1, k = this.level.infinite ? (1 + 0.16 * w1) * Math.pow(1.045, w1) : 1 + w1 * 0.12;
-    this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1), max: T.hp * k * (g.hpMul || 1), p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
+    const T = ENEMY_TYPES[g.t], w1 = this.wave - 1, bd = (g.t === 'boss' && this.wave >= 50) ? Math.max(0.5, 1 - 0.012 * (this.wave - 49)) : 1, k = this.level.infinite ? (1 + 0.16 * w1) * Math.pow(1.045, w1) : 1 + w1 * 0.12;
+    this.enemies.push({ id: this.uid++, type: g.t, d: 0, hp: T.hp * k * (g.hpMul || 1) * bd, max: T.hp * k * (g.hpMul || 1) * bd, p: g.p || 0, burn: [], slow: 0, slowMul: 1, bossT: 5, x: this.pts[0].x, y: this.pts[0].y, hit: 0 });
   }
   enemySpeed(e) {
     const T = ENEMY_TYPES[e.type]; let s = T.speed * (this.level.infinite ? Math.min(1.5, 1 + 0.012 * (this.wave - 1)) : 1);
@@ -125,6 +129,7 @@ class Battle {
     for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += rdt; if (f.t >= f.d) this.fx.splice(i, 1); }
     for (let i = this.texts.length - 1; i >= 0; i--) { const t = this.texts[i]; t.t += rdt; t.y -= 24 * rdt; if (t.t > 0.9) this.texts.splice(i, 1); }
     if (this.cutscene) this.cutscene.t += rdt;
+    for (const u of this.units) if (u.trans) u.trans.t += rdt;
     this.shake = Math.max(0, this.shake - rdt * 2); this.flash = Math.max(0, this.flash - rdt * 1.5);
     for (let i = this.timers.length - 1; i >= 0; i--) { const tm = this.timers[i]; tm.t -= rdt; if (tm.t <= 0) { this.timers.splice(i, 1); tm.f(); } }
     if (this.freeze) return;
@@ -162,7 +167,7 @@ class Battle {
   /* ---- Bulma : économie, Dragon Balls, Shenron ---- */
   farmStats(u) {
     const c = CHARACTERS[u.id], f = { tick: 0, wave: c.farmBase ? c.farmBase.wave : 0 };
-    if (u.lv[0] > 0) f.tick = c.paths[0][u.lv[0] - 1].tick || 0;
+    if (u.lv[0] >= 3) f.tick = c.paths[0][u.lv[0] - 1].tick || 0;
     if (u.lv[1] > 0) f.wave = c.paths[1][u.lv[1] - 1].wave || f.wave;
     return f;
   }
@@ -171,7 +176,7 @@ class Battle {
     u.anim = { n: 'cheer', t: 0, d: 0.5 }; Audio_.sfx('coin'); this.hooks.change();
   }
   updateFarm(u, dt) {
-    const f = this.farmStats(u); if (f.tick <= 0) return;
+    const f = this.farmStats(u); if (f.tick <= 0 || !this.waveActive) return;
     u.farmT -= dt; if (u.farmT <= 0) { u.farmT += 10; this.gain(u, f.tick); }
   }
   roundEnd() { // une manche vient de se terminer (fin naturelle ou passée avec le skip)
@@ -196,7 +201,7 @@ class Battle {
   applyWish(kind, id) {
     if (kind === 'dmg') { this.wishDmg += WISH_DMG; this.float(W / 2, 200, `⚔️ +${Math.round(this.wishDmg * 100)}% dégâts (permanent)`, '#ffb347'); }
     else if (kind === 'stun') { this.enemyStun = WISH_STUN; this.float(W / 2, 200, `❄️ Ennemis stun ${WISH_STUN}s`, '#9be7ff'); }
-    else if (kind === 'slot') { this.extraPlace[id] = (this.extraPlace[id] || 0) + 1; this.float(W / 2, 200, `➕ ${CHARACTERS[id].name} : ${this.maxPlaceOf(id)} placements max`, '#9dff9d'); }
+    else if (kind === 'slot' && !this.slotWish) { this.slotWish = true; this.extraPlace[id] = (this.extraPlace[id] || 0) + 1; this.float(W / 2, 200, `➕ ${CHARACTERS[id].name} : ${this.maxPlaceOf(id)} placements max`, '#9dff9d'); }
     this.balls.clear(); this.freeze = false; Audio_.sfx('win'); this.hooks.change();
   }
   bossAttack(e) {
@@ -236,23 +241,26 @@ class Battle {
       }
       if (dbl && u.t.b <= 0) { // double Masenko (chemin Trunks) : ligne plus large
         const tg2 = this.eligible(u, s.range + 60)[0];
-        if (tg2) { face(tg2); u.t.b = 6.5; u.anim = { n: 'pairmas', t: 0, d: 0.8 }; this.fireBeam(u, tg2, { len: s.range + 200, w: 120, dmg: s.dmg * 4.5, delay: 0.35, dbl: true }); }
+        if (tg2) { face(tg2); u.t.b = 6.5; u.anim = { n: 'pairmas', t: 0, d: 1.2 }; this.fireBeam(u, tg2, { len: s.range + 200, w: 70, dmg: s.dmg * 4.5, delay: 0.35, dbl: true }); }
       }
     }
   }
   /* Rayon (Masenko) : visée anticipée sur la cible, puis le rayon reste actif ~0.55s et touche
      chaque ennemi une seule fois dès qu'il entre dans la ligne (même les très rapides). */
   fireBeam(u, tg, o) {
-    const sx = u.x + u.face * 18, sy = u.y - 28, lead = o.delay + 0.2, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead);
-    const dx = pr.x - sx, dy = (pr.y - 6) - sy, l = Math.hypot(dx, dy) || 1;
-    Audio_.sfx('beam');
-    this.beams.push({ u, sx, sy, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, hit: new Set(), started: false });
+    const lead = o.delay + 0.2, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), d = u.face || 1;
+    const origins = o.dbl ? [{ x: u.x + (12 + PAIR_SPREAD + 18) * d, y: u.y - 28 }, { x: u.x - (22 + PAIR_SPREAD - 16) * d, y: u.y - 28 }] : [{ x: u.x + d * 18, y: u.y - 28 }];
+    const hit = new Set(); Audio_.sfx('beam');
+    origins.forEach((og, i) => {
+      const dx = pr.x - og.x, dy = (pr.y - 6) - og.y, l = Math.hypot(dx, dy) || 1;
+      this.beams.push({ u, sx: og.x, sy: og.y, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, hit, started: false });
+    });
   }
   updateBeams(dt) {
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
       if (b.delay > 0) { b.delay -= dt; if (b.delay > 0) continue; }
-      if (!b.started) { b.started = true; this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: b.dbl }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
+      if (!b.started) { b.started = true; this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: false }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
       b.t += dt;
       for (const e of this.enemies) {
         if (e.hp <= 0 || b.hit.has(e.id) || e.p > this.ups(b.u)) continue;
@@ -268,7 +276,7 @@ class Battle {
     const needy = this.units.find((x) => x.stun > 0 || x.weak > 0);
     if (needy || Math.random() < 0.35) {
       const tgt = needy || this.units.filter((x) => x.exhaust <= 0)[Math.floor(Math.random() * this.units.length)] || u;
-      if (tgt) { tgt.stun = 0; tgt.weak = 0; tgt.buff = 8; a.anim = 0.5; Audio_.sfx('upgrade'); this.fx.push({ k: 'heal', x: tgt.x, y: tgt.y - 30, t: 0, d: 0.8 }); this.float(tgt.x, tgt.y - 76, 'Bénédiction !', '#9be7ff'); }
+      if (tgt) { tgt.stun = 0; tgt.weak = 0; tgt.buff = 8; a.anim = 0.5; Audio_.sfx('bless'); this.fx.push({ k: 'heal', x: tgt.x, y: tgt.y - 30, t: 0, d: 0.8 }, { k: 'bless', x: tgt.x, y: tgt.y, t: 0, d: 1.2 }); this.float(tgt.x, tgt.y - 76, 'Bénédiction !', '#9be7ff'); }
     } else {
       const tg = this.eligible({ x: a.x, y: a.y, lv: u.lv }, s.range + 130)[0]; if (!tg) { a.t = 0.5; return; }
       a.anim = 0.5; Audio_.sfx('water'); a.face = tg.x >= a.x ? 1 : -1;

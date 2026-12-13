@@ -191,3 +191,8 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 #login { position:fixed; inset:0; z-index:300; background:#050010ee; display:flex; align-items:center; justify-content:center; }
 #login form { background:#1b1530; border:2px solid var(--gold); border-radius:16px; padding:26px 30px; display:flex; flex-direction:column; gap:12px; text-align:center; min-width:min(86vw,340px); }
 #login input { font-size:22px; padding:10px 14px; border-radius:10px; border:2px solid var(--cyan); background:#0d0a1a; color:#fff; text-align:center; font-family:inherit; }
+
+#passModal { position:fixed; inset:0; z-index:250; background:#050010dd; display:flex; align-items:center; justify-content:center; }
+#passModal .pbox { position:relative; background:#1b1530; border:2px solid var(--cyan); border-radius:16px; padding:18px 22px; width:min(92vw,560px); max-height:86vh; overflow:auto; text-align:left; }
+#passModal h3 { margin:0 0 8px; font-family:'Bangers'; font-size:28px; } .pclose { position:absolute; top:8px; right:10px; padding:2px 10px; }
+.pchar { margin:10px 0; } .pitem { margin:5px 0; padding:6px 10px; border-radius:8px; background:#ffffff0d; } .pitem.on { background:#2a6a3a55; } .pitem.off { opacity:.55; } .pitem small { color:#c9c9e8; }

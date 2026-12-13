@@ -43,7 +43,7 @@
     <header><button class="back" data-go="menu">◀ Retour</button><h2>Équipe</h2></header>
     <div class="team-wrap">
       <div class="panel"><h3>Inventaire</h3><div id="inventory" class="grid"></div><p id="invEmpty" class="muted hidden">Aucun personnage. Va invoquer dans « Summon » !</p></div>
-      <div class="panel"><h3>Équipe <span id="teamCount" class="muted"></span></h3><div id="slots"></div><p class="muted">Clique sur un personnage pour l'ajouter, clique sur un emplacement pour le retirer (ou glisse-dépose).</p></div>
+      <div class="panel"><h3>Équipe <span id="teamCount" class="muted"></span> <button id="teamPass" style="font-size:15px;padding:4px 12px">📜 Passifs</button></h3><div id="slots"></div><p class="muted">Clique sur un personnage pour l'ajouter, clique sur un emplacement pour le retirer (ou glisse-dépose).</p></div>
     </div>
   </section>
 
@@ -86,6 +86,7 @@
         <div class="pill hidden" id="dbRow"></div>
         <div class="pill hidden" id="hBuff"></div>
         <button id="bCash" class="hidden" title="Admin">+💰</button>
+        <button id="bPass" title="Passifs">📜 Passifs</button>
         <button id="bWave">▶ Vague suivante</button>
         <button id="bSpeed">⏩ x1</button>
         <button id="bAuto">Auto : OFF</button>

@@ -43,6 +43,12 @@ const CHARACTERS = {
     id: 'megumin', name: 'Megumin', title: 'Archimage de l\'Explosion', rarity: 'LR', cost: 250, maxPlace: 2,
     portrait: SPRITES.megumin.portrait, idle: 'megumin',
     base: { dmg: 75, range: 135, cd: 0.8 },
+    passives: [
+      { n: 'Brûlure', d: 'Les coups de bâton infligent Brûlure (10%/s pendant 5 s).', p: 0, lv: 1 },
+      { n: 'Potions de feu', d: 'Lance des potions en zone qui brûlent.', p: 0, lv: 3 },
+      { n: 'Aqua', d: 'Aqua ralentit un ennemi ou buff (+25% dégâts, 8 s) et purifie un allié (retire stun/affaiblissement).', p: 1, lv: 3 },
+      { n: 'Explosion', d: 'Compétence active géante, puis Megumin est stun 30 s.', p: 1, lv: 5 },
+    ],
     pathNames: ['Alchimiste du feu', 'Duo Aqua & Explosion'],
     paths: [
       [
@@ -67,6 +73,12 @@ const CHARACTERS = {
     id: 'gohan', name: 'Mirai Gohan', title: 'Super Saiyan du futur', rarity: 'LR', cost: 300, maxPlace: 2,
     portrait: SPRITES.gohan.portrait, idle: 'gohan',
     base: { dmg: 160, range: 210, cd: 1.2 },
+    passives: [
+      { n: 'Masenko', d: 'Laser en ligne qui remplace les kikohas.', p: 0, lv: 3 },
+      { n: 'Kamehameha', d: 'Compétence active : ligne énorme.', p: 0, lv: 5 },
+      { n: 'Soutien de Trunks', d: 'Un stun est retiré mais -50% de dégâts pendant sa durée.', p: 1, lv: 3 },
+      { n: 'Double Masenko', d: 'Gohan et Trunks tirent chacun un Masenko, plus large et plus puissant.', p: 1, lv: 6 },
+    ],
     pathNames: ['Guerrier solitaire', 'Duo Gohan & Trunks'],
     paths: [
       [
@@ -91,12 +103,17 @@ const CHARACTERS = {
     id: 'bulma', name: 'Bulma', title: 'Génie de la Capsule Corp', rarity: 'SSR', cost: 150, maxPlace: 1, farm: true,
     portrait: SPRITES.bulma.portrait, idle: 'bulma',
     base: { dmg: 0, range: 0, cd: 1 }, farmBase: { wave: 15 },
+    passives: [
+      { n: 'Revenus par seconde', d: '+💰 toutes les 10 s, uniquement pendant une vague.', p: 0, lv: 3 },
+      { n: 'Capsule Corp', d: 'Revenus à chaque fin de manche, de plus en plus gros.', p: 1, lv: 1 },
+      { n: 'Chasseuse de Dragon Balls', d: 'Chaque manche : 50% de trouver une Dragon Ball. 7 réunies = Shenron (1 vœu de placement max par partie).', p: 0, lv: 6 },
+    ],
     pathNames: ['Motarde (💰 toutes les 10 s)', 'Capsule Corp (💰 par manche)'],
     paths: [
       [
-        { name: 'Moto Capsule', desc: 'Bulma enfourche sa moto : +6 💰 toutes les 10 s.', cost: 100, tick: 6, unlock: 'moto' },
-        { name: 'Moteur turbo', desc: '+9 💰 toutes les 10 s.', cost: 170, tick: 9 },
-        { name: 'Réservoir étendu', desc: '+13 💰 toutes les 10 s.', cost: 280, tick: 13 },
+        { name: 'Moto Capsule', desc: 'Bulma enfourche sa moto. (Les revenus par seconde commencent au niveau 3.)', cost: 100, tick: 0, unlock: 'moto' },
+        { name: 'Moteur turbo', desc: 'Moteur amélioré. (Revenus dès le niveau 3.)', cost: 170, tick: 0 },
+        { name: 'Réservoir étendu', desc: 'Démarre les revenus : +13 💰 toutes les 10 s (pendant les vagues).', cost: 280, tick: 13 },
         { name: 'Radar à Dragon Balls', desc: '+18 💰 toutes les 10 s.', cost: 460, tick: 18 },
         { name: 'Moto de course', desc: '+25 💰 toutes les 10 s.', cost: 760, tick: 25 },
         { name: 'Chasseuse de Dragon Balls', desc: '+34 💰 / 10 s. Chaque manche : 50% de trouver une Dragon Ball. Les 7 réunies = Shenron !', cost: 1300, tick: 34, unlock: 'dragonballs' },

@@ -69,6 +69,7 @@ const Audio_ = {
       case 'click': this.tone(660, 0.06, 'square', 0.08); break;
       case 'place': this.tone(300, 0.1, 'triangle', 0.2); this.tone(450, 0.1, 'triangle', 0.2, 0.08); break;
       case 'upgrade': [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, 'square', 0.1, i * 0.07)); break;
+      case 'bless': [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.09, i * 0.08)); this.tone(262, 0.6, 'triangle', 0.07); break;
       case 'hit': this.tone(220, 0.06, 'sawtooth', 0.06, 0, null, 120); break;
       case 'kiki': this.tone(900, 0.08, 'sine', 0.08, 0, null, 500); break;
       case 'beam': this.tone(300, 0.5, 'sawtooth', 0.12, 0, null, 900); this.noise(0.4, 0.15); break;

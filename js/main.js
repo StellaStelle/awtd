@@ -31,7 +31,7 @@ function fitStage() { // le terrain garde son ratio 16:9 ; l'interface (HUD) est
 }
 function checkOrientation() {
   const inBattle = $('battle').classList.contains('active'), portrait = window.innerHeight > window.innerWidth && window.innerWidth < 800;
-  const on = inBattle && portrait; $('rotate').classList.toggle('hidden', !on); if (battle) paused = on;
+  const on = portrait; $('rotate').classList.toggle('hidden', !on); if (battle) paused = on && inBattle;
 }
 
 /* ---- STORY ---- */
@@ -142,7 +142,7 @@ function refreshHud() {
 }
 function refreshExtras() { // Dragon Balls collectées + effets des vœux de Shenron
   const b = battle; if (!b) return; const row = $('dbRow');
-  const hunter = b.team.some((id) => CHARACTERS[id].farm), show = hunter || b.balls.size > 0;
+  const hunter = b.units.some((u) => b.has(u, 'dragonballs')), show = hunter || b.balls.size > 0;
   row.classList.toggle('hidden', !show);
   if (!row.dataset.built) { row.innerHTML = SPRITES.fx.dballs.map((src, i) => `<img src="${src}" data-n="${i + 1}" alt="">`).join(''); row.dataset.built = '1'; }
   row.querySelectorAll('img').forEach((im) => im.classList.toggle('on', b.balls.has(+im.dataset.n)));
@@ -256,7 +256,7 @@ function showShenron(done) {
     box.innerHTML = `<h2>SHENRON</h2><p>« Je peux exaucer un vœu. Parle ! »</p><div class="sh-btns">
       <button data-w="dmg"><b>⚔️ +${Math.round(WISH_DMG * 100)}% de dégâts</b><small>Permanent, sur toutes les tours (même les futures)</small></button>
       <button data-w="stun"><b>❄️ Stun des ennemis</b><small>Tous les ennemis immobilisés ${WISH_STUN} s</small></button>
-      <button data-w="slot"><b>➕ +1 placement maximum</b><small>Pour la tour de ton choix</small></button></div>`;
+      <button data-w="slot" ${battle.slotWish ? 'disabled' : ''}><b>➕ +1 placement maximum</b><small>${battle.slotWish ? 'Déjà utilisé cette partie' : 'Pour la tour de ton choix (1 seule fois par partie)'}</small></button></div>`;
     box.querySelectorAll('button').forEach((bt) => (bt.onclick = () => { if (bt.dataset.w === 'slot') step2(); else finish(bt.dataset.w); }));
   };
   const step2 = () => {
@@ -301,7 +301,17 @@ function bind() {
   $('mc1').src = pick.idle[0];
   $('changeUser').onclick = () => { $('loginName').value = Save.user; $('login').classList.remove('hidden'); $('loginName').focus(); };
   $('loginForm').onsubmit = (e) => { e.preventDefault(); const n = $('loginName').value.trim(); if (!n) return; Save.login(n); $('login').classList.add('hidden'); applyUser(); show('menu'); };
+  $('bPass').onclick = () => { if (battle) showPassives(battle.team, battle.units); };
+  $('teamPass').onclick = () => { const o = Object.keys(Save.data.owned); showPassives(o.length ? o : Object.keys(CHARACTERS)); };
   $('bCash').onclick = () => { if (battle && Save.isAdmin()) { battle.cash += 1000; refreshHud(); toast('+1000 💰'); } };
+}
+function showPassives(ids, units) {
+  let m = $('passModal'); if (!m) { m = document.createElement('div'); m.id = 'passModal'; document.body.appendChild(m); }
+  const lvOf = (id, p) => units ? Math.max(0, ...units.filter((u) => u.id === id).map((u) => u.lv[p])) : null;
+  m.innerHTML = '<div class="pbox"><button class="pclose">✖</button><h3>📜 Passifs</h3>' + ids.map((id) => { const c = CHARACTERS[id];
+    return `<div class="pchar"><b>${c.name}</b>` + (c.passives || []).map((ps) => { const have = units ? lvOf(id, ps.p) >= ps.lv : null;
+      return `<div class="pitem ${have === true ? 'on' : have === false ? 'off' : ''}"><div><b>${have === true ? '✔ ' : have === false ? '🔒 ' : ''}${ps.n}</b> <small>(${c.pathNames[ps.p].split(' (')[0]} · niv. ${ps.lv})</small></div><small>${ps.d}</small></div>`; }).join('') + '</div>'; }).join('') + '</div>';
+  m.classList.remove('hidden'); m.onclick = (e) => { if (e.target === m || e.target.classList.contains('pclose')) m.classList.add('hidden'); };
 }
 function applyUser() {
   $('whoName').textContent = Save.user; const a = Save.isAdmin();
