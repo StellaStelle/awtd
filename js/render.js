@@ -1,5 +1,5 @@
 /* ==========  RENDU  ========== */
-const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5, nicole: 1.15, pink: 0.95 };
+const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5, nicole: 1.15, pink: 1.7 };
 function spr(ctx, src, x, y, scale, flip = 1, alpha = 1) { // pieds ancrés en (x,y)
   const im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
   const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
@@ -11,7 +11,7 @@ Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
   if (u.id === 'nicole') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
-  if (u.id === 'pink') return u.stun > 0 ? S.idle[0] : idle;
+  if (u.id === 'pink') { if (u.stun > 0) return S.idle[0]; if (a) return frame(S.throw, a.t, a.d); if (u.exhaust <= 0 && this.concertOf(u)) return S.sing[Math.floor(tm * 9) % S.sing.length]; return idle; }
   if (u.id === 'naruto') { if (u.stun > 0) return S.idle[0]; return a && a.n === 'throw' ? frame(S.throw, a.t, a.d) : idle; }
   if (u.id === 'goku') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'punch' ? frame(S.punch, a.t, a.d) : a.n === 'staff' ? frame(S.staff, a.t, a.d) : a.n === 'gkame' ? frame(S.kame, a.t, a.d) : idle; return idle; }
   if (u.id === 'megumin') {
@@ -45,7 +45,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
     spr(ctx, tf, u.x - (22 + off) * dir, u.y - bob, SC.trunks, dir); spr(ctx, this.unitFrame(u, tm), u.x + (12 + off) * dir, u.y, sc, dir);
   } else if (u.id === 'bulma') this.drawBulma(ctx, u, tm, sc, dir);
   else if (u.id === 'pink') {
-    const a = u.anim, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 7 : 0, c = this.concertOf(u), sing = c && u.stun <= 0 && u.exhaust <= 0, bob = sing ? Math.abs(Math.sin(tm * 6)) * 5 : 0;
+    const a = u.anim, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 7 : 0, c = this.concertOf(u), sing = c && u.stun <= 0 && u.exhaust <= 0, bob = 0;
     if (c) { const R = c.r, pu = 0.5 + 0.5 * Math.sin(tm * 4); ctx.save(); ctx.strokeStyle = `rgba(255,120,200,${0.25 + 0.2 * pu})`; ctx.fillStyle = `rgba(255,120,200,${0.05 + 0.04 * pu})`; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(u.x, u.y, R, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
     spr(ctx, this.unitFrame(u, tm), u.x, u.y - hop - bob, sc, dir);
     if (sing) { ctx.save(); ctx.font = '700 20px sans-serif'; ctx.textAlign = 'center'; for (let i = 0; i < 4; i++) { const r = (tm * 0.6 + i * 0.25) % 1; ctx.globalAlpha = 1 - r; ctx.fillStyle = ['#ff8fd0', '#8fe8ff', '#ffe36e', '#c9a0ff'][i]; ctx.fillText(i % 2 ? '♪' : '♫', u.x + Math.sin(tm * 2 + i * 1.7) * 26 + (i - 1.5) * 10, u.y - 60 - r * 50); } ctx.restore(); ctx.fillStyle = '#ffb0e0'; ctx.font = '700 14px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎤 +' + Math.round(c.d * 100) + '% · +' + c.rg, u.x, u.y - 112); }
@@ -118,7 +118,7 @@ Battle.prototype.drawPclone = function (ctx, c) {
 };
 Battle.prototype.drawProj = function (ctx, p) {
   if (p.k === 'hole') { const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 14); g.addColorStop(0, '#000'); g.addColorStop(0.6, '#2a0a4a'); g.addColorStop(1, 'rgba(160,90,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 7); ctx.fill(); return; }
-  if (p.k === 'cat') { const F = SPRITES.pink.cat, im = Img.get(F[Math.floor(performance.now() / 70) % F.length]); if (!im.complete || !im.naturalWidth) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(performance.now() / 150 + p.x); const w = im.naturalWidth * 0.75, h = im.naturalHeight * 0.75; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return; }
+  if (p.k === 'cat') { const F = SPRITES.pink.cat, im = Img.get(F[Math.floor(performance.now() / 70) % F.length]); if (!im.complete || !im.naturalWidth) return; ctx.save(); ctx.translate(p.x, p.y); const w = im.naturalWidth * 1.3, h = im.naturalHeight * 1.3; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); return; }
   if (p.k === 'kunai') { const im = Img.get(SPRITES.naruto.kunai); if (!im.complete) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang || 0); ctx.drawImage(im, -im.naturalWidth * 0.7, -im.naturalHeight * 0.7, im.naturalWidth * 1.4, im.naturalHeight * 1.4); ctx.restore(); return; }
   if (p.k === 'potion') { const im = Img.get(p.ex ? SPRITES.fx.potionBomb : SPRITES.fx.potionFire); if (!im.complete) return; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); const sc = 2.6; ctx.drawImage(im, -im.naturalWidth * sc / 2, -im.naturalHeight * sc / 2, im.naturalWidth * sc, im.naturalHeight * sc); ctx.restore(); return; }
   if (p.k === 'kiki') { const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 12); g.addColorStop(0, '#fff'); g.addColorStop(0.4, p.cyan ? '#7be0ff' : '#ffe96e'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, 7); ctx.fill(); return; }
@@ -130,10 +130,9 @@ Battle.prototype.drawFx = function (ctx, f) {
   else if (f.k === 'puff') { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i * 1.05, d = 6 + 22 * k; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 6 * (1 - k) + 1, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   else if (f.k === 'coin') { ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#a56a00'; ctx.lineWidth = 2; for (let i = 0; i < 5; i++) { const ax = f.x + (i - 2) * 11, ay = f.y - 14 * Math.sin(k * 3 + i) - 46 * k - (i % 2) * 8; ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fill(); ctx.stroke(); } ctx.globalAlpha = 1; }
   else if (f.k === 'ball') { const im = Img.get(SPRITES.fx.dballs[f.n - 1]); if (im.complete) { ctx.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; const sz = 44 + 4 * Math.sin(k * 20); ctx.drawImage(im, f.x - sz / 2, f.y - 50 * k - sz / 2, sz, sz); ctx.globalAlpha = 1; } }
-  else if (f.k === 'spark') { const t = 1 - k, L = f.len; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, t * 1.6);
-    const gr = ctx.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, 'rgba(255,120,200,0)'); gr.addColorStop(.5, 'rgba(255,170,220,.55)'); gr.addColorStop(1, 'rgba(255,120,200,0)'); ctx.fillStyle = gr; ctx.fillRect(-L, -22 * t - 4, L * 2, (22 * t + 4) * 2);
-    ctx.fillStyle = '#fff'; const n = Math.floor(L / 9); for (let i = -n; i <= n; i++) { const hgt = (10 + 20 * (1 - Math.abs(i) / n)) * (0.6 + 0.4 * Math.sin(f.t * 40 + i)) * (0.4 + t); ctx.fillRect(i * 9 - 2, -hgt / 2, 4, hgt); }
-    ctx.fillRect(-L, -2, L * 2, 4); ctx.restore(); }
+  else if (f.k === 'spark') { const F = SPRITES.pink.spark, im = Img.get(F[Math.min(F.length - 1, Math.floor(k * F.length))]); if (im.complete && im.naturalWidth) { const L = f.len, w = im.naturalWidth * 1.8, h = im.naturalHeight * 1.8; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+    const gr = ctx.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, 'rgba(255,120,200,0)'); gr.addColorStop(.5, 'rgba(255,170,220,.45)'); gr.addColorStop(1, 'rgba(255,120,200,0)'); ctx.fillStyle = gr; ctx.fillRect(-L, -20, L * 2, 40);
+    for (let x = -L; x <= L; x += w * 0.8) ctx.drawImage(im, x - w / 2, -h / 2, w, h); ctx.restore(); } }
   else if (f.k === 'smoke') { const fr = SPRITES.naruto.smoke, im = Img.get(fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]); if (im.complete && im.naturalWidth) { ctx.globalAlpha = 1 - k * 0.5; ctx.drawImage(im, f.x - im.naturalWidth * 0.8, f.y - im.naturalHeight * 1.6, im.naturalWidth * 1.6, im.naturalHeight * 1.6); ctx.globalAlpha = 1; } }
   else if (f.k === 'bless') { const h = 140 * Math.min(1, k * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; const g = ctx.createLinearGradient(0, f.y - h, 0, f.y); g.addColorStop(0, 'rgba(200,250,255,0)'); g.addColorStop(1, 'rgba(160,240,255,.9)'); ctx.fillStyle = g; ctx.fillRect(f.x - 28 * (1 - k * 0.5), f.y - h, 56 * (1 - k * 0.5), h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -237,10 +236,7 @@ Battle.prototype.drawBgZzz = function (ctx) {
 };
 
 Battle.prototype.drawBomb = function (ctx, b) {
-  const tm = performance.now() / 1000, blink = b.life < 4 ? (Math.sin(tm * 14) > 0 ? 0.35 : 1) : 1, arm = b.arm > 0;
-  ctx.save(); ctx.globalAlpha = (arm ? 0.6 : 1) * blink; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 8, 11, 4, 0, 0, 7); ctx.fill();
-  ctx.shadowColor = '#ff7ac8'; ctx.shadowBlur = 10; const g = ctx.createRadialGradient(b.x - 4, b.y - 6, 1, b.x, b.y - 2, 12); g.addColorStop(0, '#9fc4ff'); g.addColorStop(1, '#2d4fc4'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y - 2, 10, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x + 3, b.y - 11); ctx.quadraticCurveTo(b.x + 8, b.y - 17, b.x + 12, b.y - 14); ctx.stroke();
-  ctx.fillStyle = Math.sin(tm * 18 + b.x) > 0 ? '#fff6a0' : '#ff7a2b'; ctx.beginPath(); ctx.arc(b.x + 12, b.y - 14, 3, 0, 7); ctx.fill();
-  ctx.fillStyle = '#ff8fd0'; ctx.fillRect(b.x - 5, b.y - 12, 10, 3); ctx.restore();
+  const tm = performance.now() / 1000, blink = b.life < 4 ? (Math.sin(tm * 14) > 0 ? 0.35 : 1) : 1, im = Img.get(SPRITES.pink.bomb); if (!im.complete || !im.naturalWidth) return;
+  ctx.save(); ctx.globalAlpha = (b.arm > 0 ? 0.6 : 1) * blink; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 8, 13, 4, 0, 0, 7); ctx.fill();
+  ctx.imageSmoothingEnabled = false; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8, bob = Math.sin(tm * 4 + b.x) * 1.2; ctx.shadowColor = '#ff7ac8'; ctx.shadowBlur = 8; ctx.drawImage(im, b.x - w / 2, b.y + 9 - h + bob, w, h); ctx.restore();
 };

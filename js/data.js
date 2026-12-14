@@ -15,7 +15,7 @@ const SPRITES = {
   enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
   // chapitre 1 : mêmes ennemis, boss différent selon le niveau
   _ch1boss: { 2: seq('enemies', 'boss2_', 4), 3: seq('enemies', 'boss3_', 4), 4: seq('enemies', 'boss4_', 4), 5: seq('enemies', 'boss5_', 4) },
-  pink: { idle: seq('pink', 'idle', 4), cat: seq('pink', 'cat', 4), portrait: A('pink/portrait') },
+  pink: { idle: seq('pink', 'idle', 4), throw: seq('pink', 'throw', 3), sing: seq('pink', 'sing', 18), cat: seq('pink', 'cat', 4), spark: seq('pink', 'spark', 8), bomb: A('pink/bomb'), portrait: A('pink/portrait') },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
