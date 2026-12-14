@@ -356,6 +356,8 @@ class Battle {
   }
   /* portée réelle d'attaque (affichée à l'écran) : le tireur vise plus loin que sa crosse */
   attackRange(u) { const r = this.stats(u).range; if (u.id === 'freischutz') return this.has(u, 'seven') ? r + 330 : this.has(u, 'bullet') ? r + 300 : r; return r; }
+  /* dégâts réellement infligés par attaque (affichés dans le panneau) */
+  attackDmg(u) { const d = this.stats(u).dmg; if (u.id !== 'freischutz') return d; if (this.has(u, 'seven')) { const n = (u.shots || 0) + 1; return n >= 7 ? d * 57 : d * [1.6, 2.0, 2.5, 3.1, 3.8, 4.6][n - 1]; } return this.has(u, 'bullet') ? d * 3.0 : d; }
   fzShoot(u, tg, o) { // o: { w, dmg, len, blue: {dps, dur, mul}, seven }
     const lead = 0.35, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), face = u.face || 1, ox = u.x + face * 53, oy = u.y - 70;
     const dx = pr.x - ox, dy = (pr.y - 6) - oy, l = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx);

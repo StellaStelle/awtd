@@ -161,7 +161,7 @@ function refreshWaveBtn() {
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
   const c = CHARACTERS[u.id], st = b.stats(u), p = $('unitPanel'); p.classList.remove('hidden');
-  let info = `Dégâts ${Math.round(st.dmg)} · Portée ${Math.round(battle.attackRange(u))}`;
+  let info = `Dégâts ${Math.round(battle.attackDmg(u))} · Portée ${Math.round(battle.attackRange(u))}`;
   if (c.farm) { const f = b.farmStats(u); info = `💰 ${f.wave}/manche` + (f.tick ? ` · ${f.tick}/10 s (dans ${Math.ceil(u.farmT)} s)` : '') + (b.has(u, 'dragonballs') ? ` · 🐉 ${b.balls.size}/7` : ''); }
   const key = u.uid + '|' + u.lv.join(',') + '|' + (b.has(u, 'explosion') || b.has(u, 'kamehameha') ? 1 : 0) + '|' + (b.has(u, 'dragonballs') ? 1 : 0);
   if (p.dataset.key === key && p.querySelector('.path')) {
