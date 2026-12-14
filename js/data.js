@@ -15,6 +15,7 @@ const SPRITES = {
   enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
   // chapitre 1 : mêmes ennemis, boss différent selon le niveau
   _ch1boss: { 2: seq('enemies', 'boss2_', 4), 3: seq('enemies', 'boss3_', 4), 4: seq('enemies', 'boss4_', 4), 5: seq('enemies', 'boss5_', 4) },
+  freischutz: { idle: seq('freischutz', 'idle', 3), aim: [A('freischutz/aim')], bullet: A('freischutz/bullet'), ring: A('freischutz/ring'), portrait: A('freischutz/portrait') },
   pink: { idle: seq('pink', 'idle', 4), throw: seq('pink', 'throw', 3), sing: seq('pink', 'sing', 19), battle: seq('pink', 'battle', 5), bthrow: seq('pink', 'bthrow', 5), cat: seq('pink', 'cat', 4), spark: seq('pink', 'spark', 8), bomb: A('pink/bomb'), portrait: A('pink/portrait') },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
@@ -46,6 +47,35 @@ const MAX_LEVEL = 6;
 
 /* Chaque upgrade : name, desc, cost (en cash de combat), mods = bonus de stats cumulés */
 const CHARACTERS = {
+  freischutz: {
+    id: 'freischutz', name: 'Der Freischütz', title: 'Le tireur aux sept balles magiques', rarity: 'SSR', cost: 300, maxPlace: 1,
+    portrait: SPRITES.freischutz.portrait, idle: 'freischutz',
+    base: { dmg: 38, range: 85, cd: 1.5 },
+    pathNames: ['Flamme bleue', 'The seven magic bullets'],
+    passives: [
+      { n: 'Coup de crosse', d: 'Frappe de la crosse en tenant le canon (courte portée).', p: 0, lv: 0 },
+      { n: 'Balle de flamme bleue', d: 'Tire une balle en ligne droite qui traverse toute la map (portée de visée limitée). Elle inflige la Flamme bleue : un burn bleu qui amplifie (+60%) le burn que l\'ennemi avait déjà. Il arrête les coups de crosse.', p: 0, lv: 3 },
+      { n: 'The seven magic bullets', d: 'À la dernière amélioration, il arrête la crosse et tire 7 balles magiques, une toutes les 8 s : chaque tir est plus fort et plus large. Le 7e touche toute la map, puis Der Freischütz disparaît (non remboursé).', p: 1, lv: 6 },
+    ],
+    paths: [
+      [
+        { name: 'Crosse lourde', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
+        { name: 'Poigne de fer', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Balle de flamme bleue', desc: 'Remplace la crosse : une balle en ligne (toute la map) qui inflige la Flamme bleue. Long délai.', cost: 480, mods: { dmg: 1.1 }, unlock: 'bullet' },
+        { name: 'Poudre maudite', desc: '+40% dégâts.', cost: 800, mods: { dmg: 1.4 } },
+        { name: 'Flamme ardente', desc: 'Flamme bleue plus longue et plus puissante, tire plus vite. +30% dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'bullet2' },
+        { name: 'Balle perforante', desc: 'Balle plus large, délai encore réduit. +60% dégâts.', cost: 2000, mods: { dmg: 1.6 }, unlock: 'bullet3' },
+      ],
+      [
+        { name: 'Crosse du maudit', desc: '+30% dégâts de crosse.', cost: 150, mods: { dmg: 1.3 } },
+        { name: 'Poigne de fer', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Coup de grâce', desc: '+30% dégâts.', cost: 480, mods: { dmg: 1.3 } },
+        { name: 'Pacte scellé', desc: '+30% dégâts.', cost: 800, mods: { dmg: 1.3 } },
+        { name: 'Dernier pas', desc: '+35% dégâts.', cost: 1300, mods: { dmg: 1.35 } },
+        { name: 'The seven magic bullets', desc: 'Il arrête la crosse et tire 7 balles (1 toutes les 8 s) de plus en plus fortes et larges. Le 7e tir touche toute la map, puis il meurt (non remboursé).', cost: 2000, mods: { dmg: 1.2 }, unlock: 'seven' },
+      ],
+    ],
+  },
   pink: {
     id: 'pink', name: 'Pink', title: 'L\'idole aux chats et aux bombes', rarity: 'SR', cost: 180, maxPlace: 2,
     portrait: SPRITES.pink.portrait, idle: 'pink',
@@ -254,7 +284,7 @@ const CHARACTERS = {
 };
 const BANNER_TEST = {
   id: 'test', name: 'Bannière Test', desc: 'Megumin & Mirai Gohan (LR) · Bulma (SSR) · Goku, Naruto & Nicole (R)',
-  pools: { R: ['goku', 'naruto', 'nicole'], SR: ['pink'], SSR: ['bulma'], LR: ['megumin', 'gohan'] },
+  pools: { R: ['goku', 'naruto', 'nicole'], SR: ['pink'], SSR: ['bulma', 'freischutz'], LR: ['megumin', 'gohan'] },
 };
 
 /* Ennemis */

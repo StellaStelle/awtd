@@ -1,5 +1,5 @@
 /* ==========  RENDU  ========== */
-const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5, nicole: 1.15, pink: 1.7 };
+const SC = { megumin: 1.15, gohan: 1.8, trunks: 1.8, aqua: 1.5, bulma: 1.75, goku: 1.5, naruto: 1.5, nicole: 1.15, pink: 1.7, freischutz: 0.85 };
 function spr(ctx, src, x, y, scale, flip = 1, alpha = 1) { // pieds ancrés en (x,y)
   const im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
   const w = im.naturalWidth * scale, h = im.naturalHeight * scale;
@@ -11,6 +11,7 @@ Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
   if (u.id === 'nicole') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
+  if (u.id === 'freischutz') { if (u.stun > 0) return S.idle[0]; if (a && a.n === 'shoot') return S.aim[0]; return S.idle[Math.floor(tm * 1.5) % S.idle.length]; }
   if (u.id === 'pink') { if (u.stun > 0) return S.idle[0]; if (u.exhaust <= 0 && this.concertOf(u)) return this.pinkSing(tm).src; if (a && a.n === 'bthrow') return frame(S.bthrow, a.t, a.d); if (a) return frame(S.throw, a.t, a.d); return S.battle[Math.floor(tm * 7) % S.battle.length]; }
   if (u.id === 'naruto') { if (u.stun > 0) return S.idle[0]; return a && a.n === 'throw' ? frame(S.throw, a.t, a.d) : idle; }
   if (u.id === 'goku') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'punch' ? frame(S.punch, a.t, a.d) : a.n === 'staff' ? frame(S.staff, a.t, a.d) : a.n === 'gkame' ? frame(S.kame, a.t, a.d) : idle; return idle; }
@@ -44,7 +45,14 @@ Battle.prototype.drawUnit = function (ctx, u) {
     const bob = (a ? 0 : Math.sin(tm * 2) * 1);
     spr(ctx, tf, u.x - (22 + off) * dir, u.y - bob, SC.trunks, dir); spr(ctx, this.unitFrame(u, tm), u.x + (12 + off) * dir, u.y, sc, dir);
   } else if (u.id === 'bulma') this.drawBulma(ctx, u, tm, sc, dir);
-  else if (u.id === 'pink') {
+  else if (u.id === 'freischutz') {
+    const a = u.anim, f = this.unitFrame(u, tm), d = -dir; let rot = 0, lunge = 0;
+    if (a && a.n === 'bash') { const p = a.t / a.d; rot = Math.sin(Math.min(1, p * 1.2) * Math.PI) * 0.45 * dir; lunge = Math.sin(p * Math.PI) * 8 * dir; }
+    if (u.dying > 0) ctx.globalAlpha = Math.max(0.15, u.dying / 1.6);
+    ctx.save(); ctx.translate(u.x + lunge, u.y); ctx.rotate(rot); spr(ctx, f, 0, 0, sc, d); ctx.restore(); ctx.globalAlpha = 1;
+    if (a && a.n === 'bash' && a.t / a.d > 0.2 && a.t / a.d < 0.6) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(u.x + dir * 30, u.y - 50, 40, dir > 0 ? -1.1 : Math.PI - 0.2, dir > 0 ? 0.6 : Math.PI + 1.1, dir < 0); ctx.stroke(); ctx.restore(); }
+    if (this.has(u, 'seven')) { ctx.fillStyle = '#9bb8ff'; ctx.font = '700 14px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔫 ' + (u.shots || 0) + '/7', u.x, u.y - 112); }
+  } else if (u.id === 'pink') {
     const a = u.anim, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 7 : 0, c = this.concertOf(u), sing = c && u.stun <= 0 && u.exhaust <= 0, bob = 0;
     if (c) { const R = c.r, pu = 0.5 + 0.5 * Math.sin(tm * 4); ctx.save(); ctx.strokeStyle = `rgba(255,120,200,${0.25 + 0.2 * pu})`; ctx.fillStyle = `rgba(255,120,200,${0.05 + 0.04 * pu})`; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(u.x, u.y, R, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
     const ps = sing ? this.pinkSing(tm) : null; spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, ps ? ps.flip : dir);
@@ -99,6 +107,8 @@ Battle.prototype.draw = function () {
   const sel = this.selected; if (sel) { const r = this.stats(sel).range; ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sel.x, sel.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
   const all = [...this.units.map((u) => ({ y: u.y, f: () => this.drawUnit(ctx, u) })), ...this.enemies.map((e) => ({ y: e.y, f: () => this.drawEnemy(ctx, e) })), ...this.bombs.map((b) => ({ y: b.y - 2, f: () => this.drawBomb(ctx, b) })), ...this.holes.map((h) => ({ y: h.y - 40, f: () => this.drawHole(ctx, h) })), ...this.pclones.map((c) => ({ y: c.y, f: () => this.drawPclone(ctx, c) }))].sort((a, b) => a.y - b.y); all.forEach((o) => o.f());
   for (const p of this.proj) this.drawProj(ctx, p);
+  for (const b of this.fbullets) this.drawFbullet(ctx, b);
+  for (const e of this.enemies) if (e.blue > 0 && e.hp > 0) this.drawBlueFlame(ctx, e);
   for (const f of this.fx) this.drawFx(ctx, f);
   if (this.cutscene) this.drawCutscene(ctx, this.cutscene);
   if (this.placing) { const id = this.placing, ok = this.canPlace(this.mouse.x, this.mouse.y), c = CHARACTERS[id]; ctx.fillStyle = ok ? 'rgba(120,255,160,.18)' : 'rgba(255,80,80,.22)'; ctx.strokeStyle = ok ? '#8dffb0' : '#ff6b6b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.mouse.x, this.mouse.y, c.base.range, 0, 7); ctx.fill(); ctx.stroke(); spr(ctx, SPRITES[c.idle].idle[0], this.mouse.x, this.mouse.y, SC[c.idle], 1, 0.75); }
@@ -133,6 +143,9 @@ Battle.prototype.drawFx = function (ctx, f) {
   else if (f.k === 'spark') { const F = SPRITES.pink.spark, im = Img.get(F[Math.min(F.length - 1, Math.floor(k * F.length))]); if (im.complete && im.naturalWidth) { const L = f.len, w = im.naturalWidth * 1.8, h = im.naturalHeight * 1.8; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, (1 - k) * 2);
     const gr = ctx.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, 'rgba(255,120,200,0)'); gr.addColorStop(.5, 'rgba(255,170,220,.45)'); gr.addColorStop(1, 'rgba(255,120,200,0)'); ctx.fillStyle = gr; ctx.fillRect(-L, -20, L * 2, 40);
     for (let x = -L; x <= L; x += w * 0.8) ctx.drawImage(im, x - w / 2, -h / 2, w, h); ctx.restore(); } }
+  else if (f.k === 'rings') { const im = Img.get(SPRITES.freischutz.ring); if (im.complete && im.naturalWidth) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(f.x, f.y); ctx.rotate(f.ang); const H = f.w * 3.4 + 40;
+    for (let i = 0; i < 3; i++) { const kk = Math.min(1, Math.max(0, k * 1.4 - i * 0.12)), sc = (1 - i * 0.22) * (0.7 + kk * 0.5), h = H * sc, w = h * im.naturalWidth / im.naturalHeight; ctx.globalAlpha = Math.sin(Math.min(1, kk) * Math.PI) * 0.95; ctx.drawImage(im, i * 38 - w / 2 + 16, -h / 2, w, h); } ctx.restore(); } }
+  else if (f.k === 'bigflash') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(110,170,255,${0.55 * (1 - k)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   else if (f.k === 'smoke') { const fr = SPRITES.naruto.smoke, im = Img.get(fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]); if (im.complete && im.naturalWidth) { ctx.globalAlpha = 1 - k * 0.5; ctx.drawImage(im, f.x - im.naturalWidth * 0.8, f.y - im.naturalHeight * 1.6, im.naturalWidth * 1.6, im.naturalHeight * 1.6); ctx.globalAlpha = 1; } }
   else if (f.k === 'bless') { const h = 140 * Math.min(1, k * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; const g = ctx.createLinearGradient(0, f.y - h, 0, f.y); g.addColorStop(0, 'rgba(200,250,255,0)'); g.addColorStop(1, 'rgba(160,240,255,.9)'); ctx.fillStyle = g; ctx.fillRect(f.x - 28 * (1 - k * 0.5), f.y - h, 56 * (1 - k * 0.5), h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -248,4 +261,16 @@ Battle.prototype.pinkSing = function (tm) {
   if (i < N + 2) return { src: S[N + (i - N)], flip: 1 };
   if (i < 2 * N + 2) return { src: S[i - N - 2], flip: -1 };
   return { src: S[N + 1 - (i - 2 * N - 2)], flip: -1 };
+};
+
+Battle.prototype.drawFbullet = function (ctx, b) {
+  const im = Img.get(SPRITES.freischutz.bullet); if (!im.complete || !im.naturalWidth) return;
+  const d = Math.min(b.travel, b.len), x = b.x + b.nx * d, y = b.y + b.ny * d, sh = Math.max(22, b.w * 0.95), sw = sh * im.naturalWidth / im.naturalHeight, tl = Math.min(d, 420);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x - b.nx * tl, y - b.ny * tl, x, y); g.addColorStop(0, 'rgba(80,140,255,0)'); g.addColorStop(1, 'rgba(120,180,255,.7)'); ctx.strokeStyle = g; ctx.lineWidth = b.w * 0.7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - b.nx * tl, y - b.ny * tl); ctx.lineTo(x, y); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(b.ang); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, -sw / 2, -sh / 2, sw, sh); ctx.restore();
+};
+Battle.prototype.drawBlueFlame = function (ctx, e) {
+  const tm = performance.now() / 1000; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) { const ph = (tm * 1.6 + i * 0.25 + e.id * 0.13) % 1, x = e.x + (i - 1.5) * 8 + Math.sin(tm * 6 + i) * 2, y = e.y - 4 - ph * 34, r = 7 * (1 - ph) + 2; ctx.globalAlpha = 0.85 * (1 - ph); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.8); g.addColorStop(0, '#e6f4ff'); g.addColorStop(0.4, '#4a9bff'); g.addColorStop(1, 'rgba(40,80,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, 7); ctx.fill(); }
+  ctx.restore();
 };

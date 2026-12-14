@@ -8,7 +8,7 @@ class Battle {
   constructor(canvas, level, teamIds, hooks) {
     this.cv = canvas; this.ctx = canvas.getContext('2d'); this.level = level; this.hooks = hooks;
     this.team = teamIds; this.cash = level.startCash; this.baseHp = level.baseHp; this.maxBaseHp = level.baseHp;
-    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.pclones = []; this.holes = []; this.bombs = []; this.fx = []; this.texts = []; this.timers = [];
+    this.units = []; this.enemies = []; this.beams = []; this.proj = []; this.pclones = []; this.holes = []; this.bombs = []; this.fbullets = []; this.fx = []; this.texts = []; this.timers = [];
     this.wave = 0; this.waveT = 0; this.awarded = 0; this.earned = 0; this.waveActive = false; this.spawnQ = []; this.t = 0; this.speed = 1; this.freeze = false; this.over = false;
     this.shake = 0; this.flash = 0; this.placing = null; this.mouse = { x: 0, y: 0 }; this.selected = null; this.auto = false;
     // chemin
@@ -145,7 +145,7 @@ class Battle {
     for (const e of this.enemies) {
       if (e.hp <= 0) continue; e.hit = Math.max(0, e.hit - dt);
       if (e.slow > 0) e.slow -= dt;
-      for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps, '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
+      if (e.blue > 0) e.blue -= dt; for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps * (e.blue > 0 ? e.blueMul || 1.6 : 1), e.blue > 0 ? '#5ab0ff' : '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
       if (this.enemyStun <= 0) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
       if (e.type === 'boss' && this.enemyStun <= 0) { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
       if (e.d >= this.total) { e.hp = 0; e.leaked = true; if (e.type === 'boss') this.baseHp = 0; else this.baseHp -= 1; this.shake = 0.4; this.hooks.change(); }
@@ -155,7 +155,7 @@ class Battle {
     for (const u of this.units) this.updateUnit(u, dt);
     this.updateBeams(dt);
     // projectiles
-    this.updatePclones(dt); this.updateHoles(dt); this.updateBombs(dt);
+    this.updatePclones(dt); this.updateHoles(dt); this.updateBombs(dt); this.updateFbullets(dt);
     for (let i = this.proj.length - 1; i >= 0; i--) { const p = this.proj[i]; if (this.updateProj(p, dt)) this.proj.splice(i, 1); }
     // fin de vague
     if (this.waveActive && !this.spawnQ.length && !this.enemies.length) {
@@ -248,6 +248,8 @@ class Battle {
           if (g) { this.cash += g; this.float(u.x + rnd(-8, 8), u.y - 90, '+' + g + '💰', '#ffe36e'); this.hooks.change(); }
         }
       }
+    } else if (u.id === 'freischutz') {
+      this.updateFreischutz(u, dt, s, face);
     } else if (u.id === 'pink') {
       const tg = this.eligible(u, s.range)[0];
       if (this.has(u, 'bomb')) {
@@ -346,6 +348,60 @@ class Battle {
       this.bombs.push({ x: p.x, y: p.y, ang: Math.atan2(a.y - z.y, a.x - z.x), life: 20, arm: 0.6, owner: u });
       this.fx.push({ k: 'puff', x: p.x, y: p.y, t: 0, d: 0.3, c: '#ff8fd0' });
     }
+  }
+  /* Der Freischütz : flamme bleue = burn bleu qui amplifie le burn déjà présent */
+  blueFlame(e, dps, dur, mul) {
+    const old = e.burn.reduce((m, b) => Math.max(m, b.dps), 0), oldT = e.burn.reduce((m, b) => Math.max(m, b.t), 0);
+    e.burn = [{ dps: Math.max(dps, old), t: Math.max(dur, oldT), tick: 0 }]; e.blue = Math.max(e.blue || 0, dur); e.blueMul = Math.max(e.blueMul || 1.6, mul || 1.6);
+  }
+  fzShoot(u, tg, o) { // o: { w, dmg, len, blue: {dps, dur, mul}, seven }
+    const lead = 0.35, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), face = u.face || 1, ox = u.x + face * 53, oy = u.y - 70;
+    const dx = pr.x - ox, dy = (pr.y - 6) - oy, l = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx);
+    this.fx.push({ k: 'rings', x: ox, y: oy, ang, w: o.w, t: 0, d: 0.8 });
+    this.timers.push({ t: 0.35, f: () => { if (!this.units.includes(u)) return; this.fbullets.push({ owner: u, x: ox, y: oy, nx: dx / l, ny: dy / l, ang, len: o.len, w: o.w, dmg: o.dmg, blue: o.blue, travel: 0, hit: new Set() }); Audio_.sfx('beam'); this.shake = Math.max(this.shake, 0.1 + o.w / 400); } });
+  }
+  updateFbullets(dt) {
+    for (let i = this.fbullets.length - 1; i >= 0; i--) {
+      const b = this.fbullets[i]; b.travel += 2600 * dt; const up = this.ups(b.owner);
+      for (const e of this.enemies) {
+        if (e.hp <= 0 || b.hit.has(e.id) || e.p > up) continue;
+        const px = e.x - b.x, py = e.y - b.y, t = px * b.nx + py * b.ny, perp = Math.abs(px * b.ny - py * b.nx);
+        if (t > -20 && t <= b.travel && t < b.len && perp < b.w / 2 + ENEMY_TYPES[e.type].size) { b.hit.add(e.id); this.damage(e, b.dmg, '#8fc4ff'); if (b.blue) this.blueFlame(e, b.blue.dps, b.blue.dur, b.blue.mul); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.35, c: '#6aa8ff' }); }
+      }
+      if (b.travel > b.len + 60) this.fbullets.splice(i, 1);
+    }
+  }
+  updateFreischutz(u, dt, s, face) {
+    if (this.has(u, 'seven')) {
+      u.shots = u.shots || 0; u.fzT = (u.fzT === undefined ? 3 : u.fzT) - dt;
+      if (u.dying) { u.dying -= dt; if (u.dying <= 0) { this.units = this.units.filter((x) => x !== u); if (this.selected === u) this.selected = null; this.float(u.x, u.y - 100, '☠ Der Freischütz disparaît', '#9bb8ff'); this.fx.push({ k: 'ring', x: u.x, y: u.y - 40, r: 90, t: 0, d: 0.7, c: '#5a8dff' }); this.hooks.change(); } return; }
+      if (u.fzT > 0 || !this.waveActive) return;
+      const n = u.shots + 1, alive = this.enemies.filter((e) => e.hp > 0);
+      if (n < 7) {
+        const tg = this.eligible(u, s.range + 330)[0]; if (!tg) return;
+        face(tg); u.shots = n; u.fzT = 8; u.anim = { n: 'shoot', t: 0, d: 1.0 };
+        const mult = [1.6, 2.0, 2.5, 3.1, 3.8, 4.6][n - 1];
+        this.fzShoot(u, tg, { w: 28 + 12 * (n - 1), dmg: s.dmg * mult, len: 1600 });
+        this.float(u.x, u.y - 110, `Balle ${n}/7`, '#9bb8ff');
+      } else {
+        if (!alive.length) return;
+        face(alive.sort((a, b) => b.d - a.d)[0]); u.shots = 7; u.anim = { n: 'shoot', t: 0, d: 1.4 }; u.dying = 1.6; u.fzT = 99;
+        this.float(u.x, u.y - 110, 'BALLE 7/7 !', '#ffd86b'); Audio_.sfx('boom');
+        this.fx.push({ k: 'rings', x: u.x + (u.face || 1) * 53, y: u.y - 70, ang: u.face >= 0 ? 0 : Math.PI, w: 120, t: 0, d: 1.2 });
+        this.timers.push({ t: 0.6, f: () => { this.shake = 0.6; Audio_.sfx('boom'); for (const e of this.enemies) { if (e.hp <= 0 || e.p > this.ups(u)) continue; this.damage(e, s.dmg * 12, '#9bd0ff'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.6, c: '#6aa8ff' }); this.blueFlame(e, s.dmg * 0.15, 6, 1.6); } this.fx.push({ k: 'bigflash', t: 0, d: 0.9 }); } });
+      }
+      return;
+    }
+    if (this.has(u, 'bullet')) {
+      const tg = this.eligible(u, s.range + 300)[0];
+      if (tg && u.t.b <= 0) {
+        face(tg); const c3 = this.has(u, 'bullet3'), c2 = this.has(u, 'bullet2'); u.t.b = c3 ? 3.2 : c2 ? 4.0 : 5.0; u.anim = { n: 'shoot', t: 0, d: 0.9 };
+        this.fzShoot(u, tg, { w: c3 ? 44 : 30, dmg: s.dmg * 3.0, len: 1600, blue: { dps: s.dmg * (c2 ? 0.22 : 0.14), dur: c2 ? 9 : 6, mul: c2 ? 2.0 : 1.6 } });
+      }
+      return;
+    }
+    const tg = this.eligible(u, s.range)[0];
+    if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'bash', t: 0, d: 0.45 }; this.timers.push({ t: 0.18, f: () => { if (tg.hp > 0) { this.damage(tg, s.dmg, '#e8e0c8'); this.fx.push({ k: 'puff', x: tg.x, y: tg.y, t: 0, d: 0.25, c: '#fff' }); Audio_.sfx('hit'); } } }); }
   }
   makeKclones(u) { u.kc = [{ ox: -36, t: 0.2, anim: null, face: 1 }, { ox: 36, t: 0.5, anim: null, face: 1 }]; for (const c of u.kc) this.fx.push({ k: 'smoke', x: u.x + c.ox, y: u.y, t: 0, d: 0.5 }); }
   throwKunai(x, y, tg, dmg) { this.proj.push({ k: 'kunai', x, y, tx: tg.x, ty: tg.y, tg, speed: 560, dmg }); Audio_.sfx('kiki'); }
