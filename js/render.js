@@ -153,7 +153,7 @@ const ENEMY_H = { normal: 66, powerful: 90, haste: 66, boss: 140 };
 Battle.prototype.drawEnemySprite = function (ctx, e, T, r, fr) {
   const tm = performance.now() / 1000, dx = e.x - (e.px === undefined ? e.x : e.px); if (Math.abs(dx) > 0.15) e.face = dx > 0 ? 1 : -1; e.px = e.x; const face = e.face || 1;
   const src = fr[Math.floor(tm * (e.type === 'haste' ? 12 : e.type === 'boss' ? 5 : 8) + e.id) % fr.length], im = Img.get(src); if (!im.complete || !im.naturalWidth) return;
-  const h = ENEMY_H[e.type] || 58, w = im.naturalWidth * h / im.naturalHeight, fy = e.y + r * 0.6, R = h / 2, CY = fy - h / 2, bob = Math.abs(Math.sin(tm * 8 + e.id)) * 2;
+  const h = (e.type === 'boss' && this.level.bossH) || ENEMY_H[e.type] || 58, w = im.naturalWidth * h / im.naturalHeight, fy = e.y + r * 0.6, R = h / 2, CY = fy - h / 2, bob = Math.abs(Math.sin(tm * 8 + e.id)) * 2;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, fy, r * 1.1, r * 0.4, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(e.x, fy - bob); ctx.scale(face, 1); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; if (e.hit > 0) ctx.filter = 'brightness(2.4)'; ctx.drawImage(im, -w / 2, -h, w, h); ctx.imageSmoothingEnabled = sm; ctx.restore();
   if (e.p > 0) { ctx.fillStyle = '#ff9d2e'; ctx.font = '700 13px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('⚡P' + e.p, e.x, CY - R - 16); }

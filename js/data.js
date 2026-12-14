@@ -13,6 +13,8 @@ const SPRITES = {
   },
   aqua: { idle: seq('aqua', 'idle', 4), atk: seq('aqua', 'atk', 3), portrait: A('aqua/portrait') },
   enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
+  // chapitre 1 : mêmes ennemis, boss différent selon le niveau
+  _ch1boss: { 2: seq('enemies', 'boss2_', 4), 3: seq('enemies', 'boss3_', 4), 4: seq('enemies', 'boss4_', 4), 5: seq('enemies', 'boss5_', 4) },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
@@ -234,6 +236,23 @@ const ENEMY_TYPES = {
 };
 
 /* Chapitres & niveaux */
+for (const k of [2, 3, 4, 5]) SPRITES.enemies['ch1b' + k] = Object.assign({}, SPRITES.enemies.ch1, { boss: SPRITES._ch1boss[k] });
+const CH1_PATH = [[-40, 150], [1000, 150], [1000, 360], [260, 360], [260, 570], [1320, 570]];
+/* vagues des niveaux 2 à 5 : n vagues, difficulté croissante, boss à la fin (+ mini-boss au milieu dès le niveau 4) */
+function mkWaves(n, lvl, bossMul) {
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const w = [], k = i + lvl * 1.5, pw = Math.min(5, 1 + Math.floor(i / 3));
+    if (i % 4 === 0) w.push({ t: 'powerful', n: 2 + Math.floor(k / 4), gap: 1.5, p: pw });
+    else if (i % 3 === 0) w.push({ t: 'haste', n: 5 + Math.floor(k / 2), gap: 0.75 });
+    else w.push({ t: 'normal', n: 6 + Math.floor(k * 0.9), gap: Math.max(0.6, 1.1 - k * 0.02) });
+    if (i % 2 === 0) w.push({ t: 'haste', n: 3 + Math.floor(k / 3), gap: 0.8 });
+    if (i % 5 === 0 && lvl >= 3) w.push({ t: 'powerful', n: 1 + Math.floor(lvl / 2), gap: 2, p: Math.min(5, pw + 1) });
+    if (i === n) w.push({ t: 'boss', n: 1, gap: 1, hpMul: bossMul }, { t: 'normal', n: 8 + lvl * 2, gap: 1.0 });
+    out.push(w);
+  }
+  return out;
+}
 const CHAPTERS = [
   {
     id: 1, name: 'Chapitre 1 – Plaines de test', levels: [
@@ -251,10 +270,10 @@ const CHAPTERS = [
           [{ t: 'boss', n: 1, gap: 1, hpMul: 0.5 }, { t: 'normal', n: 8, gap: 1.1 }],
         ],
       },
-      { id: '1-2', name: 'Niveau 2', available: false },
-      { id: '1-3', name: 'Niveau 3', available: false },
-      { id: '1-4', name: 'Niveau 4', available: false },
-      { id: '1-5', name: 'Niveau 5', available: false },
+      { id: '1-2', name: 'Niveau 2', available: true, startCash: 600, baseHp: 22, hpStep: 0.09, skin: 'ch1b2', bossH: 105, theme: 'zzz', path: CH1_PATH, waves: mkWaves(10, 1, 0.7) },
+      { id: '1-3', name: 'Niveau 3', available: true, startCash: 650, baseHp: 20, hpStep: 0.1, skin: 'ch1b3', bossH: 145, theme: 'zzz', path: CH1_PATH, waves: mkWaves(12, 2, 0.9) },
+      { id: '1-4', name: 'Niveau 4', available: true, startCash: 700, baseHp: 20, hpStep: 0.11, skin: 'ch1b4', bossH: 139, theme: 'zzz', path: CH1_PATH, waves: mkWaves(14, 3, 1.1) },
+      { id: '1-5', name: 'Niveau 5', available: true, startCash: 750, baseHp: 18, hpStep: 0.12, skin: 'ch1b5', bossH: 123, theme: 'zzz', path: CH1_PATH, waves: mkWaves(16, 4, 1.4) },
     ],
   },
 ];
