@@ -78,6 +78,7 @@ Battle.prototype.drawEnemy = function (ctx, e) {
   if (e.burn.length) { ctx.font = '12px sans-serif'; ctx.fillText('🔥', e.x + r, e.y - r); } if (e.slow > 0) { ctx.font = '12px sans-serif'; ctx.fillText('💧', e.x - r - 6, e.y - r); }
 };
 Battle.prototype.drawBg = function (ctx) {
+  if (this.level && this.level.theme === 'zzz') return this.drawBgZzz(ctx);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2f5d3a'); g.addColorStop(1, '#244a31'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   if (!this._deco) { this._deco = []; for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * H; if (this.distToPath(x, y) > 60) this._deco.push({ x, y, s: 2 + Math.random() * 4, c: Math.random() < .5 ? '#3c7646' : '#2a5a38' }); } }
   for (const d of this._deco) { ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.s * 2, 0, 7); ctx.fill(); }
@@ -159,4 +160,55 @@ Battle.prototype.drawEnemySprite = function (ctx, e, T, r, fr) {
   if (this.enemyStun > 0) { ctx.fillStyle = 'rgba(120,210,255,.38)'; ctx.beginPath(); ctx.arc(e.x, CY, R * 0.7, 0, 7); ctx.fill(); ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫', e.x, CY - R - 26); }
   const bw = Math.max(r * 2 + 8, w * 0.5); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - bw / 2, CY - R - 11, bw, 5); ctx.fillStyle = e.type === 'boss' ? '#ff4d6d' : '#5de35d'; ctx.fillRect(e.x - bw / 2, CY - R - 11, bw * Math.max(0, e.hp / e.max), 5);
   if (e.burn.length) { ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('🔥', e.x + R * 0.5, CY - R * 0.5); } if (e.slow > 0) { ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('💧', e.x - R * 0.5 - 8, CY - R * 0.5); }
+};
+
+/* ---- Thème « Nouvelle Éridu » (inspiré de l'ambiance Zenless Zone Zero, dessin original) ---- */
+Battle.prototype.drawBgZzz = function (ctx) {
+  if (!this._zzz) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // sol : béton sombre bleuté
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1d2234'); bg.addColorStop(1, '#141827'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // dalles
+    g.strokeStyle = 'rgba(120,140,200,.09)'; g.lineWidth = 1;
+    for (let x = 0; x < W; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y < H; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},.03)`; g.fillRect(r() * W, r() * H, 20 + r() * 60, 8 + r() * 30); }
+    const path = (w, col, extra) => { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.lineCap = 'butt'; if (extra) g.setLineDash(extra); else g.setLineDash([]); g.beginPath(); this.pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.setLineDash([]); };
+    // décors (hors zone constructible proche de la route)
+    const neon = ['#27e0ff', '#ff3fa4', '#ffd23a', '#9b6bff'];
+    const words = ['VIDEO', 'NEW ERIDU', 'RAMEN', 'HOLLOW', 'BANGBOO', 'CAFE', 'ZONE', 'SHOP'];
+    for (let i = 0; i < 90; i++) {
+      const x = 30 + r() * (W - 60), y = 80 + r() * (H - 100); if (this.distToPath(x, y) < 78) continue;
+      const k = r();
+      if (k < .4) { // caisses
+        g.fillStyle = '#2b2f3d'; g.fillRect(x - 16, y - 12, 32, 24); g.strokeStyle = '#ffd23a'; g.lineWidth = 2; g.strokeRect(x - 16, y - 12, 32, 24); g.beginPath(); g.moveTo(x - 16, y - 12); g.lineTo(x + 16, y + 12); g.stroke();
+      } else if (k < .75) { // enseigne néon
+        const c = neon[(r() * 4) | 0], t = words[(r() * words.length) | 0]; g.font = '700 15px Rajdhani'; const w = g.measureText(t).width + 16;
+        g.shadowColor = c; g.shadowBlur = 14; g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(x - w / 2, y - 12, w, 24); g.fillStyle = c; g.textAlign = 'center'; g.fillText(t, x, y + 5); g.shadowBlur = 0;
+      } else { // écran TV Hollow glitché
+        g.fillStyle = '#0a0c12'; g.fillRect(x - 22, y - 16, 44, 32); g.strokeStyle = '#3a4160'; g.lineWidth = 3; g.strokeRect(x - 22, y - 16, 44, 32);
+        for (let j = 0; j < 5; j++) { g.fillStyle = ['#27e0ff', '#ff3fa4', '#ffd23a'][(r() * 3) | 0]; g.globalAlpha = .7; g.fillRect(x - 20 + r() * 20, y - 14 + j * 6, 8 + r() * 18, 3); } g.globalAlpha = 1;
+      }
+    }
+    // câbles au sol
+    for (let i = 0; i < 6; i++) { const x0 = r() * W, y0 = 80 + r() * (H - 100); g.strokeStyle = 'rgba(20,22,30,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0 + 80, y0 + 40, x0 + 120, y0 - 40, x0 + 220, y0 + 10); g.stroke(); }
+    // route : trottoir, asphalte, bandes jaune/noir, ligne centrale
+    path(112, '#242838'); path(100, '#0b0d13');
+    path(98, '#2b2e38'); path(92, '#1c1f28');
+    path(98, '#ffd23a', [18, 18]); path(88, '#1c1f28');
+    path(2, 'rgba(39,224,255,.8)', [22, 16]);
+    // liseré néon le long de la route
+    g.shadowColor = '#27e0ff'; g.shadowBlur = 16; path(1.5, 'rgba(39,224,255,.35)'); g.shadowBlur = 0;
+    // flèches de direction
+    g.fillStyle = 'rgba(255,210,58,.5)';
+    for (let d = 90; d < this.total - 60; d += 160) { const p = this.posAt(d), q = this.posAt(d + 10), a = Math.atan2(q.y - p.y, q.x - p.x); g.save(); g.translate(p.x, p.y); g.rotate(a); g.beginPath(); g.moveTo(10, 0); g.lineTo(-8, -9); g.lineTo(-4, 0); g.lineTo(-8, 9); g.fill(); g.restore(); }
+    // vignette
+    const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    this._zzz = c;
+  }
+  ctx.drawImage(this._zzz, 0, 0);
+  // balayage « signal Hollow » léger
+  const t = (performance.now() / 1000) % 6, y = (t / 6) * H; ctx.fillStyle = 'rgba(39,224,255,.035)'; ctx.fillRect(0, y, W, 26);
+  ctx.fillStyle = '#ff4d6d'; ctx.font = '700 22px Rajdhani'; ctx.textAlign = 'right'; ctx.fillText('🏰 BASE', W - 20, this.pts[this.pts.length - 1].y - 54);
 };

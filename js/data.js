@@ -238,7 +238,7 @@ const CHAPTERS = [
   {
     id: 1, name: 'Chapitre 1 – Plaines de test', levels: [
       {
-        id: '1-1', name: 'Niveau test', available: true, startCash: 550, baseHp: 25, hpStep: 0.06, skin: 'ch1',
+        id: '1-1', name: 'Niveau test', available: true, startCash: 550, baseHp: 25, hpStep: 0.06, skin: 'ch1', theme: 'zzz',
         path: [[-40, 150], [1000, 150], [1000, 360], [260, 360], [260, 570], [1320, 570]],
         waves: [
           [{ t: 'normal', n: 5, gap: 1.3 }],
@@ -262,7 +262,7 @@ const LEVEL_GEMS = 100, CHAPTER_GEMS = 500;
 
 /* Mode infini : vagues générées sans fin (voir Battle.waveDef) */
 const INFINITE_LEVEL = {
-  id: 'infinite', name: 'Mode Infini', infinite: true, skin: 'ch1', available: true, startCash: 500, baseHp: 20,
+  id: 'infinite', name: 'Mode Infini', infinite: true, skin: 'ch1', theme: 'zzz', available: true, startCash: 500, baseHp: 20,
   path: CHAPTERS[0].levels[0].path, waves: [],
 };
 
