@@ -354,6 +354,8 @@ class Battle {
     const old = e.burn.reduce((m, b) => Math.max(m, b.dps), 0), oldT = e.burn.reduce((m, b) => Math.max(m, b.t), 0);
     e.burn = [{ dps: Math.max(dps, old), t: Math.max(dur, oldT), tick: 0 }]; e.blue = Math.max(e.blue || 0, dur); e.blueMul = Math.max(e.blueMul || 1.6, mul || 1.6);
   }
+  /* portée réelle d'attaque (affichée à l'écran) : le tireur vise plus loin que sa crosse */
+  attackRange(u) { const r = this.stats(u).range; if (u.id === 'freischutz') return this.has(u, 'seven') ? r + 330 : this.has(u, 'bullet') ? r + 300 : r; return r; }
   fzShoot(u, tg, o) { // o: { w, dmg, len, blue: {dps, dur, mul}, seven }
     const lead = 0.35, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), face = u.face || 1, ox = u.x + face * 53, oy = u.y - 70;
     const dx = pr.x - ox, dy = (pr.y - 6) - oy, l = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx);
@@ -378,7 +380,7 @@ class Battle {
       if (u.fzT > 0 || !this.waveActive) return;
       const n = u.shots + 1, alive = this.enemies.filter((e) => e.hp > 0);
       if (n < 7) {
-        const tg = this.eligible(u, s.range + 330)[0]; if (!tg) return;
+        const tg = this.eligible(u, this.attackRange(u))[0]; if (!tg) return;
         face(tg); u.shots = n; u.fzT = 8; u.anim = { n: 'shoot', t: 0, d: 1.0 };
         const mult = [1.6, 2.0, 2.5, 3.1, 3.8, 4.6][n - 1];
         this.fzShoot(u, tg, { w: 28 + 12 * (n - 1), dmg: s.dmg * mult, len: 1600 });
@@ -388,12 +390,12 @@ class Battle {
         face(alive.sort((a, b) => b.d - a.d)[0]); u.shots = 7; u.anim = { n: 'shoot', t: 0, d: 1.4 }; u.dying = 1.6; u.fzT = 99;
         this.float(u.x, u.y - 110, 'BALLE 7/7 !', '#ffd86b'); Audio_.sfx('boom');
         this.fx.push({ k: 'rings', x: u.x + (u.face || 1) * 53, y: u.y - 70, ang: u.face >= 0 ? 0 : Math.PI, w: 120, t: 0, d: 1.2 });
-        this.timers.push({ t: 0.6, f: () => { this.shake = 0.6; Audio_.sfx('boom'); for (const e of this.enemies) { if (e.hp <= 0 || e.p > this.ups(u)) continue; this.damage(e, s.dmg * 12, '#9bd0ff'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.6, c: '#6aa8ff' }); this.blueFlame(e, s.dmg * 0.15, 6, 1.6); } this.fx.push({ k: 'bigflash', t: 0, d: 0.9 }); } });
+        this.timers.push({ t: 0.6, f: () => { this.shake = 0.6; Audio_.sfx('boom'); for (const e of this.enemies) { if (e.hp <= 0 || e.p > this.ups(u)) continue; this.damage(e, s.dmg * 57, '#9bd0ff'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.6, c: '#6aa8ff' }); this.blueFlame(e, s.dmg * 0.15, 6, 1.6); } this.fx.push({ k: 'bigflash', t: 0, d: 0.9 }); } });
       }
       return;
     }
     if (this.has(u, 'bullet')) {
-      const tg = this.eligible(u, s.range + 300)[0];
+      const tg = this.eligible(u, this.attackRange(u))[0];
       if (tg && u.t.b <= 0) {
         face(tg); const c3 = this.has(u, 'bullet3'), c2 = this.has(u, 'bullet2'); u.t.b = c3 ? 3.2 : c2 ? 4.0 : 5.0; u.anim = { n: 'shoot', t: 0, d: 0.9 };
         this.fzShoot(u, tg, { w: c3 ? 44 : 30, dmg: s.dmg * 3.0, len: 1600, blue: { dps: s.dmg * (c2 ? 0.22 : 0.14), dur: c2 ? 9 : 6, mul: c2 ? 2.0 : 1.6 } });

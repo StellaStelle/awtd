@@ -104,7 +104,7 @@ Battle.prototype.draw = function () {
   const ctx = this.ctx; ctx.save(); ctx.clearRect(0, 0, W, H);
   if (this.shake > 0) ctx.translate(rnd(-1, 1) * this.shake * 14, rnd(-1, 1) * this.shake * 14);
   this.drawBg(ctx); ctx.imageSmoothingEnabled = false;
-  const sel = this.selected; if (sel) { const r = this.stats(sel).range; ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sel.x, sel.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+  const sel = this.selected; if (sel) { const r = this.attackRange(sel); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sel.x, sel.y, r, 0, 7); ctx.fill(); ctx.stroke(); }
   const all = [...this.units.map((u) => ({ y: u.y, f: () => this.drawUnit(ctx, u) })), ...this.enemies.map((e) => ({ y: e.y, f: () => this.drawEnemy(ctx, e) })), ...this.bombs.map((b) => ({ y: b.y - 2, f: () => this.drawBomb(ctx, b) })), ...this.holes.map((h) => ({ y: h.y - 40, f: () => this.drawHole(ctx, h) })), ...this.pclones.map((c) => ({ y: c.y, f: () => this.drawPclone(ctx, c) }))].sort((a, b) => a.y - b.y); all.forEach((o) => o.f());
   for (const p of this.proj) this.drawProj(ctx, p);
   for (const b of this.fbullets) this.drawFbullet(ctx, b);
