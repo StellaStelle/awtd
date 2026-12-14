@@ -11,7 +11,7 @@ Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
   if (u.id === 'nicole') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
-  if (u.id === 'pink') { if (u.stun > 0) return S.idle[0]; if (a) return frame(S.throw, a.t, a.d); if (u.exhaust <= 0 && this.concertOf(u)) return S.sing[Math.floor(tm * 9) % S.sing.length]; return idle; }
+  if (u.id === 'pink') { if (u.stun > 0) return S.idle[0]; if (u.exhaust <= 0 && this.concertOf(u)) return this.pinkSing(tm).src; if (a && a.n === 'bthrow') return frame(S.bthrow, a.t, a.d); if (a) return frame(S.throw, a.t, a.d); return S.battle[Math.floor(tm * 7) % S.battle.length]; }
   if (u.id === 'naruto') { if (u.stun > 0) return S.idle[0]; return a && a.n === 'throw' ? frame(S.throw, a.t, a.d) : idle; }
   if (u.id === 'goku') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'punch' ? frame(S.punch, a.t, a.d) : a.n === 'staff' ? frame(S.staff, a.t, a.d) : a.n === 'gkame' ? frame(S.kame, a.t, a.d) : idle; return idle; }
   if (u.id === 'megumin') {
@@ -47,7 +47,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
   else if (u.id === 'pink') {
     const a = u.anim, hop = a ? Math.sin((a.t / a.d) * Math.PI) * 7 : 0, c = this.concertOf(u), sing = c && u.stun <= 0 && u.exhaust <= 0, bob = 0;
     if (c) { const R = c.r, pu = 0.5 + 0.5 * Math.sin(tm * 4); ctx.save(); ctx.strokeStyle = `rgba(255,120,200,${0.25 + 0.2 * pu})`; ctx.fillStyle = `rgba(255,120,200,${0.05 + 0.04 * pu})`; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(u.x, u.y, R, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    spr(ctx, this.unitFrame(u, tm), u.x, u.y - hop - bob, sc, dir);
+    const ps = sing ? this.pinkSing(tm) : null; spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, ps ? ps.flip : dir);
     if (sing) { ctx.save(); ctx.font = '700 20px sans-serif'; ctx.textAlign = 'center'; for (let i = 0; i < 4; i++) { const r = (tm * 0.6 + i * 0.25) % 1; ctx.globalAlpha = 1 - r; ctx.fillStyle = ['#ff8fd0', '#8fe8ff', '#ffe36e', '#c9a0ff'][i]; ctx.fillText(i % 2 ? '♪' : '♫', u.x + Math.sin(tm * 2 + i * 1.7) * 26 + (i - 1.5) * 10, u.y - 60 - r * 50); } ctx.restore(); ctx.fillStyle = '#ffb0e0'; ctx.font = '700 14px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎤 +' + Math.round(c.d * 100) + '% · +' + c.rg, u.x, u.y - 112); }
   } else {
     if (u.id === 'naruto' && u.kc) { const N = SPRITES.naruto; for (const c of u.kc) spr(ctx, c.anim ? frame(N.throw, c.anim.t, c.anim.d) : N.idle[Math.floor(tm * 4 + c.ox) % 4], u.x + c.ox, u.y, sc, c.face || dir, 0.88); }
@@ -239,4 +239,13 @@ Battle.prototype.drawBomb = function (ctx, b) {
   const tm = performance.now() / 1000, blink = b.life < 4 ? (Math.sin(tm * 14) > 0 ? 0.35 : 1) : 1, im = Img.get(SPRITES.pink.bomb); if (!im.complete || !im.naturalWidth) return;
   ctx.save(); ctx.globalAlpha = (b.arm > 0 ? 0.6 : 1) * blink; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 8, 13, 4, 0, 0, 7); ctx.fill();
   ctx.imageSmoothingEnabled = false; const w = im.naturalWidth * 0.8, h = im.naturalHeight * 0.8, bob = Math.sin(tm * 4 + b.x) * 1.2; ctx.shadowColor = '#ff7ac8'; ctx.shadowBlur = 8; ctx.drawImage(im, b.x - w / 2, b.y + 9 - h + bob, w, h); ctx.restore();
+};
+
+/* Concert de Pink : chante d'un côté, se retourne complètement, chante de l'autre côté, se retourne, et boucle */
+Battle.prototype.pinkSing = function (tm) {
+  const S = SPRITES.pink.sing, N = 17, cyc = N + 2 + N + 2, i = Math.floor(tm * 9) % cyc;
+  if (i < N) return { src: S[i], flip: 1 };
+  if (i < N + 2) return { src: S[N + (i - N)], flip: 1 };
+  if (i < 2 * N + 2) return { src: S[i - N - 2], flip: -1 };
+  return { src: S[N + 1 - (i - 2 * N - 2)], flip: -1 };
 };

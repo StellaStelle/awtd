@@ -251,7 +251,7 @@ class Battle {
     } else if (u.id === 'pink') {
       const tg = this.eligible(u, s.range)[0];
       if (this.has(u, 'bomb')) {
-        if (this.waveActive && u.t.b <= 0 && this.bombs.filter((b) => b.owner === u).length < 8) { u.t.b = 5; face(this.enemies.find((e) => e.hp > 0) || u); u.anim = { n: 'throw', t: 0, d: 0.4 }; this.placeBombs(u, this.has(u, 'bomb2') ? 3 : 2, s); Audio_.sfx('place'); }
+        if (this.waveActive && u.t.b <= 0 && this.bombs.filter((b) => b.owner === u).length < 8) { u.t.b = 8; face(this.enemies.find((e) => e.hp > 0) || u); u.anim = { n: 'bthrow', t: 0, d: 1.0 }; this.timers.push({ t: 0.7, f: () => { if (!this.units.includes(u) || u.stun > 0) return; this.placeBombs(u, this.has(u, 'bomb2') ? 3 : 2, this.stats(u)); Audio_.sfx('place'); } }); }
       } else if (tg && u.t.a <= 0) {
         face(tg); u.t.a = s.cd; u.anim = { n: 'throw', t: 0, d: 0.5 };
         for (let i = 0; i < 3; i++) this.timers.push({ t: i * 0.13, f: () => { if (!this.units.includes(u) || u.stun > 0) return; const t2 = tg.hp > 0 ? tg : this.eligible(u, s.range + 40)[0]; if (t2) this.throwCat(u, t2, s.dmg * 0.5); } });

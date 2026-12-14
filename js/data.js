@@ -15,7 +15,7 @@ const SPRITES = {
   enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
   // chapitre 1 : mêmes ennemis, boss différent selon le niveau
   _ch1boss: { 2: seq('enemies', 'boss2_', 4), 3: seq('enemies', 'boss3_', 4), 4: seq('enemies', 'boss4_', 4), 5: seq('enemies', 'boss5_', 4) },
-  pink: { idle: seq('pink', 'idle', 4), throw: seq('pink', 'throw', 3), sing: seq('pink', 'sing', 18), cat: seq('pink', 'cat', 4), spark: seq('pink', 'spark', 8), bomb: A('pink/bomb'), portrait: A('pink/portrait') },
+  pink: { idle: seq('pink', 'idle', 4), throw: seq('pink', 'throw', 3), sing: seq('pink', 'sing', 19), battle: seq('pink', 'battle', 5), bthrow: seq('pink', 'bthrow', 5), cat: seq('pink', 'cat', 4), spark: seq('pink', 'spark', 8), bomb: A('pink/bomb'), portrait: A('pink/portrait') },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
   nicole: { idle: seq('nicole', 'idle', 4), swing: seq('nicole', 'swing', 4), shoot: seq('nicole', 'shoot', 3), hole: A('nicole/hole'), portrait: A('nicole/portrait') },
   goku: { idle: seq('goku', 'idle', 6), punch: seq('goku', 'punch', 4), kame: seq('goku', 'kame', 4), staff: seq('goku', 'staff', 7), portrait: A('goku/portrait') },
@@ -53,14 +53,14 @@ const CHARACTERS = {
     pathNames: ['Bombes-pièges', 'Concert'],
     passives: [
       { n: 'Chatons express', d: 'Lance 3 petits chats à la suite, très vite, qui poursuivent un ennemi.', p: 0, lv: 0 },
-      { n: 'Bombes-pièges', d: 'Remplace les chats : toutes les 5 s elle pose 2 bombes sur le chemin (même sans ennemi en vue) qui durent 20 s. Quand un ennemi les touche, elles explosent en ligne (étincelles).', p: 0, lv: 3 },
+      { n: 'Bombes-pièges', d: 'Remplace les chats : toutes les 8 s elle pose 2 bombes sur le chemin (même sans ennemi en vue) qui durent 20 s. Quand un ennemi les touche, elles explosent en ligne (étincelles).', p: 0, lv: 3 },
       { n: 'Concert', d: 'Elle garde ses chats mais se met à chanter : toutes les tours dans sa zone gagnent des dégâts et de la portée.', p: 1, lv: 3 },
     ],
     paths: [
       [
         { name: 'Chats affûtés', desc: '+25% dégâts.', cost: 90, mods: { dmg: 1.25 } },
         { name: 'Lancer précis', desc: '+25% dégâts, +10 portée.', cost: 160, mods: { dmg: 1.25, range: 10 } },
-        { name: 'Bombes-pièges', desc: 'Remplace les chats : 2 bombes toutes les 5 s sur le chemin (20 s), explosion en ligne au contact.', cost: 280, mods: { dmg: 1.1 }, unlock: 'bomb' },
+        { name: 'Bombes-pièges', desc: 'Remplace les chats : 2 bombes toutes les 8 s sur le chemin (20 s), explosion en ligne au contact.', cost: 280, mods: { dmg: 1.1 }, unlock: 'bomb' },
         { name: 'Poudre renforcée', desc: '+40% dégâts.', cost: 460, mods: { dmg: 1.4 } },
         { name: 'Triple pose', desc: '3 bombes par lancer. +30% dégâts.', cost: 740, mods: { dmg: 1.3 }, unlock: 'bomb2' },
         { name: 'Réaction en chaîne', desc: 'Explosion en ligne beaucoup plus longue. +60% dégâts.', cost: 1150, mods: { dmg: 1.6 }, unlock: 'bomb3' },
