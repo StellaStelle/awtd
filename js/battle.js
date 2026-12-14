@@ -320,7 +320,7 @@ class Battle {
     let best = null;
     for (const b of this.units) {
       if (b.id !== 'pink' || b.stun > 0 || b.exhaust > 0 || !this.has(b, 'conc')) continue;
-      const c3 = this.has(b, 'conc3'), c2 = this.has(b, 'conc2'), d = c3 ? 0.35 : c2 ? 0.25 : 0.15, rg = c3 ? 40 : c2 ? 25 : 15, r = this.stats(b, true).range * (c3 ? 1.35 : c2 ? 1.2 : 1.05);
+      const c3 = this.has(b, 'conc3'), c2 = this.has(b, 'conc2'), d = c3 ? 0.25 : c2 ? 0.17 : 0.10, rg = c3 ? 28 : c2 ? 18 : 10, r = this.stats(b, true).range * (c3 ? 1.35 : c2 ? 1.2 : 1.05);
       if (forTarget) { if (Math.hypot(u.x - b.x, u.y - b.y) > r) continue; if (!best || d > best.d) best = { r, d, rg }; } else if (b === u) return { r, d, rg };
     }
     return best;

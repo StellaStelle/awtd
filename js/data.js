@@ -68,10 +68,10 @@ const CHARACTERS = {
       [
         { name: 'Chats affûtés', desc: '+25% dégâts.', cost: 90, mods: { dmg: 1.25 } },
         { name: 'Lancer précis', desc: '+25% dégâts, +10 portée.', cost: 160, mods: { dmg: 1.2, range: 10, cd: 0.9 } },
-        { name: 'Concert', desc: 'Elle chante : +15% dégâts et +15 portée pour toutes les tours dans sa zone.', cost: 280, mods: { dmg: 1.1 }, unlock: 'conc' },
+        { name: 'Concert', desc: 'Elle chante : +10% dégâts et +10 portée pour toutes les tours dans sa zone.', cost: 280, mods: { dmg: 1.1 }, unlock: 'conc' },
         { name: 'Voix d\'or', desc: '+40% dégâts à ses chats.', cost: 460, mods: { dmg: 1.4 } },
-        { name: 'Rappel', desc: 'Concert amélioré : +25% dégâts, +25 portée. Zone plus grande.', cost: 740, mods: { dmg: 1.2 }, unlock: 'conc2' },
-        { name: 'Tournée mondiale', desc: 'Concert ultime : +35% dégâts, +40 portée. +50% dégâts à ses chats.', cost: 1150, mods: { dmg: 1.5 }, unlock: 'conc3' },
+        { name: 'Rappel', desc: 'Concert amélioré : +17% dégâts, +18 portée. Zone plus grande.', cost: 740, mods: { dmg: 1.2 }, unlock: 'conc2' },
+        { name: 'Tournée mondiale', desc: 'Concert ultime : +25% dégâts, +28 portée. +50% dégâts à ses chats.', cost: 1150, mods: { dmg: 1.5 }, unlock: 'conc3' },
       ],
     ],
   },
