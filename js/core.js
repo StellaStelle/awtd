@@ -18,6 +18,7 @@ const Save = {
     this.data.opts = Object.assign(this.defaults().opts, this.data.opts);
     if (!this.data.starterNicole) { this.data.starterNicole = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.nicole) this.data.owned.nicole = 1; if (this.data.team.length < 5 && !this.data.team.includes('nicole')) this.data.team.push('nicole'); }
     if (!this.data.starterNaruto) { this.data.starterNaruto = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.naruto) this.data.owned.naruto = 1; if (this.data.team.length < 5 && !this.data.team.includes('naruto')) this.data.team.push('naruto'); }
+    if (this.isAdmin() && typeof CHARACTERS !== 'undefined') { this.data.owned = this.data.owned || {}; for (const id of Object.keys(CHARACTERS)) if (!this.data.owned[id]) this.data.owned[id] = 1; } // admin : tous les persos, y compris les futurs
     if (!this.data.starter) { this.data.starter = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.goku) this.data.owned.goku = 1; if (this.data.team.length < 5 && !this.data.team.includes('goku')) this.data.team.push('goku'); }
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) {} },
