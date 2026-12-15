@@ -10,7 +10,7 @@ const frame = (arr, t, d) => arr[Math.min(arr.length - 1, Math.floor((t / d) * a
 Battle.prototype.unitFrame = function (u, tm) {
   const S = SPRITES[CHARACTERS[u.id].idle], a = u.anim, idle = S.idle[Math.floor(tm * 4) % S.idle.length];
   if (u.id === 'bulma') return idle;
-  if (u.id === 'nicole') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
+  if (u.id === 'nicole' || u.id === 'nicole_ssr') { if (u.stun > 0) return S.idle[0]; if (a) return a.n === 'swing' ? frame(S.swing, a.t, a.d) : frame(S.shoot.slice(0, 2), a.t, a.d); return idle; }
   if (u.id === 'freischutz') { if (u.stun > 0) return S.idle[0]; if (a && a.n === 'shoot') return S.aim[0]; return S.idle[Math.floor(tm * 1.5) % S.idle.length]; }
   if (u.id === 'pink') { if (u.stun > 0) return S.idle[0]; if (u.exhaust <= 0 && this.concertOf(u)) return this.pinkSing(tm).src; if (a && a.n === 'bthrow') return frame(S.bthrow, a.t, a.d); if (a) return frame(S.throw, a.t, a.d); return S.battle[Math.floor(tm * 7) % S.battle.length]; }
   if (u.id === 'naruto') { if (u.stun > 0) return S.idle[0]; return a && a.n === 'throw' ? frame(S.throw, a.t, a.d) : idle; }
@@ -58,6 +58,13 @@ Battle.prototype.drawUnit = function (ctx, u) {
     const ps = sing ? this.pinkSing(tm) : null; spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, ps ? ps.flip : dir);
     if (sing) { ctx.save(); ctx.font = '700 20px sans-serif'; ctx.textAlign = 'center'; for (let i = 0; i < 4; i++) { const r = (tm * 0.6 + i * 0.25) % 1; ctx.globalAlpha = 1 - r; ctx.fillStyle = ['#ff8fd0', '#8fe8ff', '#ffe36e', '#c9a0ff'][i]; ctx.fillText(i % 2 ? '♪' : '♫', u.x + Math.sin(tm * 2 + i * 1.7) * 26 + (i - 1.5) * 10, u.y - 60 - r * 50); } ctx.restore(); ctx.fillStyle = '#ffb0e0'; ctx.font = '700 14px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎤 +' + Math.round(c.d * 100) + '% · +' + c.rg, u.x, u.y - 112); }
   } else {
+    if (u.id === 'nicole_ssr' && u.al) {
+      const A = SPRITES.anby, B = SPRITES.billy, a = u.al.anby, b = u.al.billy, ax = u.x + a.ox, bx = u.x + b.ox;
+      for (const [c, x, S, fr] of [[a, ax, A, a.anim ? frame(A.slash, a.anim.t, a.anim.d) : A.idle[Math.floor(tm * 3) % 2]], [b, bx, B, b.anim ? frame(B.shoot, b.anim.t, b.anim.d) : B.idle[Math.floor(tm * 3 + 1) % 2]]]) {
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, u.y + 2, 18, 5, 0, 0, 7); ctx.fill(); spr(ctx, fr, x, u.y, 0.8, c.face || dir, 0.96);
+        if (c === a && a.anim && a.anim.t / a.anim.d > 0.3 && a.anim.t / a.anim.d < 0.7) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#aef0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + (a.face || 1) * 22, u.y - 34, 26, (a.face || 1) > 0 ? -1.2 : Math.PI - 0.4, (a.face || 1) > 0 ? 0.5 : Math.PI + 1.2, (a.face || 1) < 0); ctx.stroke(); ctx.restore(); }
+      }
+    }
     if (u.id === 'naruto' && u.kc) { const N = SPRITES.naruto; for (const c of u.kc) spr(ctx, c.anim ? frame(N.throw, c.anim.t, c.anim.d) : N.idle[Math.floor(tm * 4 + c.ox) % 4], u.x + c.ox, u.y, sc, c.face || dir, 0.88); }
     spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
   }
@@ -117,6 +124,7 @@ Battle.prototype.draw = function () {
   ctx.restore();
 };
 Battle.prototype.drawHole = function (ctx, h) {
+  if (h.big) { this.drawHoleBig(ctx, h); return; }
   const im = Img.get(SPRITES.nicole.hole); if (!im.complete || !im.naturalWidth) return; const tm = performance.now() / 1000, k = h.life / h.max, grow = Math.min(1, (h.max - h.life) * 4), fade = Math.min(1, h.life * 3), d = h.r * 2.3 * grow;
   ctx.save(); ctx.globalAlpha = fade; ctx.translate(h.x, h.y); ctx.scale(1, 0.62); ctx.rotate(tm * 2.2); ctx.drawImage(im, -d / 2, -d * (im.naturalHeight / im.naturalWidth) / 2, d, d * im.naturalHeight / im.naturalWidth); ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.25 * fade; ctx.strokeStyle = '#b07cff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.62, 0, 0, 7); ctx.stroke(); ctx.restore();
@@ -146,6 +154,13 @@ Battle.prototype.drawFx = function (ctx, f) {
   else if (f.k === 'rings') { const im = Img.get(SPRITES.freischutz.ring); if (im.complete && im.naturalWidth) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(f.x, f.y); ctx.rotate(f.ang); const H = f.w * 3.4 + 40;
     for (let i = 0; i < 3; i++) { const kk = Math.min(1, Math.max(0, k * 1.4 - i * 0.12)), sc = (1 - i * 0.22) * (0.7 + kk * 0.5), h = H * sc, w = h * im.naturalWidth / im.naturalHeight; ctx.globalAlpha = Math.sin(Math.min(1, kk) * Math.PI) * 0.95; ctx.drawImage(im, i * 38 - w / 2 + 16, -h / 2, w, h); } ctx.restore(); } }
   else if (f.k === 'bigflash') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(110,170,255,${0.55 * (1 - k)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  else if (f.k === 'bolt') { const t = 1 - k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, t * 1.8);
+    const n = 7, pts = []; for (let i = 0; i <= n; i++) { const q = i / n; pts.push([f.x1 + (f.x2 - f.x1) * q + (i && i < n ? Math.sin(i * 12.9 + f.x1) * 14 : 0), f.y1 + (f.y2 - f.y1) * q + (i && i < n ? Math.cos(i * 7.3 + f.y1) * 14 : 0)]); }
+    for (const [w, c] of [[8, 'rgba(90,180,255,.35)'], [3, '#aef0ff'], [1.4, '#fff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); } ctx.restore(); }
+  else if (f.k === 'burst') { const t = 1 - k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = t; ctx.translate(f.x, f.y);
+    ctx.strokeStyle = '#ffe36e'; ctx.lineWidth = 5 * t + 1; ctx.beginPath(); ctx.arc(0, 0, f.r * (0.2 + 0.8 * k), 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + 0.2, r0 = f.r * 0.15 + f.r * 0.7 * k, r1 = r0 + 40 * t + 10; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke(); }
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 50 * t + 10); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,200,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 50 * t + 10, 0, 7); ctx.fill(); ctx.restore(); }
   else if (f.k === 'smoke') { const fr = SPRITES.naruto.smoke, im = Img.get(fr[Math.min(fr.length - 1, Math.floor(k * fr.length))]); if (im.complete && im.naturalWidth) { ctx.globalAlpha = 1 - k * 0.5; ctx.drawImage(im, f.x - im.naturalWidth * 0.8, f.y - im.naturalHeight * 1.6, im.naturalWidth * 1.6, im.naturalHeight * 1.6); ctx.globalAlpha = 1; } }
   else if (f.k === 'bless') { const h = 140 * Math.min(1, k * 4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; const g = ctx.createLinearGradient(0, f.y - h, 0, f.y); g.addColorStop(0, 'rgba(200,250,255,0)'); g.addColorStop(1, 'rgba(160,240,255,.9)'); ctx.fillStyle = g; ctx.fillRect(f.x - 28 * (1 - k * 0.5), f.y - h, 56 * (1 - k * 0.5), h); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   else if (f.k === 'heal') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#8be8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y - 20 * k, 20 + 20 * k, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
@@ -272,5 +287,22 @@ Battle.prototype.drawFbullet = function (ctx, b) {
 Battle.prototype.drawBlueFlame = function (ctx, e) {
   const tm = performance.now() / 1000; ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 4; i++) { const ph = (tm * 1.6 + i * 0.25 + e.id * 0.13) % 1, x = e.x + (i - 1.5) * 8 + Math.sin(tm * 6 + i) * 2, y = e.y - 4 - ph * 34, r = 7 * (1 - ph) + 2; ctx.globalAlpha = 0.85 * (1 - ph); const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.8); g.addColorStop(0, '#e6f4ff'); g.addColorStop(0.4, '#4a9bff'); g.addColorStop(1, 'rgba(40,80,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, 7); ctx.fill(); }
+  ctx.restore();
+};
+
+/* Trou noir de Nicole Demara (SSR) : disque d'accrétion, spirale de particules aspirées, noyau noir et lentille */
+Battle.prototype.drawHoleBig = function (ctx, h) {
+  const tm = performance.now() / 1000, grow = Math.min(1, (h.max - h.life) * 3), fade = Math.min(1, h.life * 2.5), R = h.r * grow, sy = 0.62, im = Img.get(SPRITES.nicole.hole);
+  ctx.save(); ctx.translate(h.x, h.y); ctx.globalAlpha = fade;
+  ctx.save(); ctx.scale(1, sy); const gl = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.35); gl.addColorStop(0, 'rgba(10,0,25,.9)'); gl.addColorStop(0.55, 'rgba(110,40,200,.35)'); gl.addColorStop(1, 'rgba(110,40,200,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, R * 1.35, 0, 7); ctx.fill();
+  if (im.complete && im.naturalWidth) { ctx.globalAlpha = fade * 0.55; ctx.save(); ctx.rotate(tm * 2.6); const d = R * 2.2; ctx.drawImage(im, -d / 2, -d * im.naturalHeight / im.naturalWidth / 2, d, d * im.naturalHeight / im.naturalWidth); ctx.restore(); ctx.globalAlpha = fade; }
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) { const r = R * (0.5 + i * 0.17), a = tm * (1.6 - i * 0.3) * (i % 2 ? -1 : 1); ctx.save(); ctx.rotate(a); const g = ctx.createLinearGradient(-r, 0, r, 0); g.addColorStop(0, 'rgba(255,150,40,.0)'); g.addColorStop(0.3, 'rgba(255,170,60,.85)'); g.addColorStop(0.6, 'rgba(190,110,255,.85)'); g.addColorStop(1, 'rgba(120,60,255,0)'); ctx.strokeStyle = g; ctx.lineWidth = 7 - i * 1.3; ctx.beginPath(); ctx.arc(0, 0, r, 0.2, 4.6); ctx.stroke(); ctx.restore(); }
+  for (let i = 0; i < 46; i++) { const p = (tm * 0.55 + i / 46) % 1, rr = R * (1.25 - p * 1.1), an = i * 2.4 + p * 10 + tm * 0.5, x = Math.cos(an) * rr, y = Math.sin(an) * rr; ctx.globalAlpha = fade * Math.sin(p * Math.PI); ctx.fillStyle = i % 3 ? '#e8d4ff' : '#ffb35a'; const sz = 1.5 + (1 - p) * 2.5; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz); }
+  ctx.globalAlpha = fade; ctx.globalCompositeOperation = 'source-over';
+  const core = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.38); core.addColorStop(0, '#000'); core.addColorStop(0.85, '#06000f'); core.addColorStop(1, 'rgba(6,0,15,0)'); ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, R * 0.38, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.5, R * 0.4 + Math.sin(tm * 5) * 1.5), 0, 7); ctx.stroke();
+  ctx.restore();
+  if (Math.sin(tm * 9 + h.x) > 0.9) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 2; const a0 = tm * 13, a1 = a0 + 0.6; ctx.beginPath(); ctx.moveTo(Math.cos(a0) * R * 0.5, Math.sin(a0) * R * 0.3); ctx.lineTo(Math.cos(a1) * R * 1.1 + 6, Math.sin(a1) * R * 0.7 - 6); ctx.stroke(); }
   ctx.restore();
 };

@@ -12,10 +12,10 @@ const Save = {
     try { if (!localStorage.getItem(this.key) && localStorage.getItem('awtd_save_v1') && !localStorage.getItem('awtd_legacy_taken')) { localStorage.setItem(this.key, localStorage.getItem('awtd_save_v1')); localStorage.setItem('awtd_legacy_taken', '1'); } } catch (e) {}
     this.load();
   },
-  defaults() { return { gems: 1000, owned: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, bestInfinite: 0, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
+  defaults() { return { gems: 1000, owned: {}, items: {}, team: [], pity: 0, cleared: {}, chapterClaimed: {}, bestInfinite: 0, opts: { master: 0.7, music: 0.4, sfx: 0.7, repeatRewards: false } }; },
   load() {
     try { this.data = Object.assign(this.defaults(), JSON.parse(localStorage.getItem(this.key) || '{}')); } catch (e) { this.data = this.defaults(); }
-    this.data.opts = Object.assign(this.defaults().opts, this.data.opts);
+    this.data.opts = Object.assign(this.defaults().opts, this.data.opts); this.data.items = this.data.items || {};
     if (!this.data.starterNicole) { this.data.starterNicole = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.nicole) this.data.owned.nicole = 1; if (this.data.team.length < 5 && !this.data.team.includes('nicole')) this.data.team.push('nicole'); }
     if (!this.data.starterNaruto) { this.data.starterNaruto = true; this.data.owned = this.data.owned || {}; if (!this.data.owned.naruto) this.data.owned.naruto = 1; if (this.data.team.length < 5 && !this.data.team.includes('naruto')) this.data.team.push('naruto'); }
     if (this.isAdmin() && typeof CHARACTERS !== 'undefined') { this.data.owned = this.data.owned || {}; for (const id of Object.keys(CHARACTERS)) if (!this.data.owned[id]) this.data.owned[id] = 1; } // admin : tous les persos, y compris les futurs

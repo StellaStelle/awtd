@@ -15,6 +15,8 @@ const SPRITES = {
   enemies: { ch1: { normal: seq('enemies', 'normal', 4), powerful: seq('enemies', 'powerful', 4), haste: seq('enemies', 'fast', 4), boss: seq('enemies', 'boss', 4) } },
   // chapitre 1 : mêmes ennemis, boss différent selon le niveau
   _ch1boss: { 2: seq('enemies', 'boss2_', 4), 3: seq('enemies', 'boss3_', 4), 4: seq('enemies', 'boss4_', 4), 5: seq('enemies', 'boss5_', 4) },
+  anby: { idle: seq('anby', 'idle', 2), slash: seq('anby', 'slash', 3) },
+  billy: { idle: seq('billy', 'idle', 2), shoot: seq('billy', 'shoot', 2) },
   freischutz: { idle: seq('freischutz', 'idle', 3), aim: [A('freischutz/aim')], bullet: A('freischutz/bullet'), ring: A('freischutz/ring'), portrait: A('freischutz/portrait') },
   pink: { idle: seq('pink', 'idle', 4), throw: seq('pink', 'throw', 3), sing: seq('pink', 'sing', 19), battle: seq('pink', 'battle', 5), bthrow: seq('pink', 'bthrow', 5), cat: seq('pink', 'cat', 4), spark: seq('pink', 'spark', 8), bomb: A('pink/bomb'), portrait: A('pink/portrait') },
   naruto: { idle: seq('naruto', 'idle', 4), throw: seq('naruto', 'throw', 4), run: seq('naruto', 'run', 7), smoke: seq('naruto', 'smoke', 6), kunai: A('naruto/kunai'), portrait: A('naruto/portrait') },
@@ -73,6 +75,36 @@ const CHARACTERS = {
         { name: 'Pacte scellé', desc: '+30% dégâts.', cost: 800, mods: { dmg: 1.3 } },
         { name: 'Dernier pas', desc: '+35% dégâts.', cost: 1300, mods: { dmg: 1.35 } },
         { name: 'The seven magic bullets', desc: 'Il arrête la crosse et tire 7 balles (1 toutes les 8 s) de plus en plus fortes et larges. Le 7e tir touche toute la map, puis il meurt (non remboursé).', cost: 2000, mods: { dmg: 1.2 }, unlock: 'seven' },
+      ],
+    ],
+  },
+  nicole_ssr: {
+    id: 'nicole_ssr', name: 'Nicole Demara', title: 'La négociatrice de Cunning Hares', rarity: 'SSR', cost: 250, maxPlace: 2, evolved: true,
+    portrait: SPRITES.nicole.portrait, idle: 'nicole',
+    base: { dmg: 20, range: 80, cd: 0.5 },
+    pathNames: ['Cunning Hares', 'Singularité'],
+    passives: [
+      { n: 'Coups de valise', d: 'Frappes rapides de la valise (courte portée).', p: 0, lv: 0 },
+      { n: 'Cunning Hares', d: 'Chaque coup rapporte beaucoup d\'argent (+3 💰, puis +5 et +8). Anby et Billy apparaissent à ses côtés : Anby donne des coups d\'épée électrique (stun 3 s + éclair qui rebondit sur 5 ennemis à 50% des dégâts et 1 s de stun) ; Billy tire autour de lui toutes les ~20 s (AoE totale).', p: 0, lv: 3 },
+      { n: 'Trou noir', d: 'Tire un trou noir plus gros et plus spectaculaire (~5 s) qui blesse les ennemis et les ralentit de 30%. Attente ~3 s. Remplace ses coups.', p: 1, lv: 3 },
+      { n: 'Gravité renforcée', d: 'Les ennemis dans le trou noir sont ralentis de 30% (au lieu de 10% pour Nicole R).', p: 1, lv: 3 },
+    ],
+    paths: [
+      [
+        { name: 'Négociation musclée', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
+        { name: 'Valise blindée', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Cunning Hares', desc: 'Chaque coup rapporte +3 💰. Anby (épée électrique, stun) et Billy (tir en zone toutes les ~20 s) apparaissent à ses côtés.', cost: 480, mods: { dmg: 1.1 }, unlock: 'ally' },
+        { name: 'Gros contrat', desc: '+40% dégâts.', cost: 800, mods: { dmg: 1.4 } },
+        { name: 'Prime de risque', desc: '+5 💰 par coup. Anby frappe plus vite, Billy tire toutes les ~17 s. +30% dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'ally2' },
+        { name: 'Monopole', desc: '+8 💰 par coup. Anby encore plus vite, Billy toutes les ~14 s. +50% dégâts.', cost: 2000, mods: { dmg: 1.5 }, unlock: 'ally3' },
+      ],
+      [
+        { name: 'Calcul froid', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
+        { name: 'Valise lourde', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Trou noir', desc: 'Tire un gros trou noir (~5 s) qui blesse et ralentit de 30% les ennemis. Attente ~3 s. Remplace ses coups.', cost: 480, mods: { dmg: 1.2 }, unlock: 'hole' },
+        { name: 'Singularité', desc: '+40% dégâts.', cost: 800, mods: { dmg: 1.4 } },
+        { name: 'Recharge rapide', desc: 'Moins d\'attente entre deux trous noirs. +30% dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'hole2' },
+        { name: 'Horizon des événements', desc: 'Trou noir encore plus large et plus long. +50% dégâts.', cost: 2000, mods: { dmg: 1.5 }, unlock: 'hole3' },
       ],
     ],
   },
@@ -135,7 +167,7 @@ const CHARACTERS = {
     ],
   },
   nicole: {
-    id: 'nicole', name: 'Nicole Demara', title: 'La businesswoman à la valise', rarity: 'R', cost: 100, maxPlace: 3,
+    id: 'nicole', name: 'Nicole', title: 'La businesswoman à la valise', rarity: 'R', cost: 100, maxPlace: 3,
     portrait: SPRITES.nicole.portrait, idle: 'nicole',
     base: { dmg: 11, range: 70, cd: 0.55 },
     pathNames: ['Valise en or', 'Trou noir'],
@@ -333,10 +365,13 @@ const CHAPTERS = [
       { id: '1-2', name: 'Niveau 2', available: true, startCash: 600, baseHp: 22, hpStep: 0.09, skin: 'ch1b2', bossH: 105, theme: 'zzz', path: CH1_PATH, waves: mkWaves(10, 1, 0.7) },
       { id: '1-3', name: 'Niveau 3', available: true, startCash: 650, baseHp: 20, hpStep: 0.1, skin: 'ch1b3', bossH: 145, theme: 'zzz', path: CH1_PATH, waves: mkWaves(12, 2, 0.9) },
       { id: '1-4', name: 'Niveau 4', available: true, startCash: 700, baseHp: 20, hpStep: 0.11, skin: 'ch1b4', bossH: 139, theme: 'zzz', path: CH1_PATH, waves: mkWaves(14, 3, 1.1) },
-      { id: '1-5', name: 'Niveau 5', available: true, startCash: 750, baseHp: 18, hpStep: 0.12, skin: 'ch1b5', bossH: 123, theme: 'zzz', path: CH1_PATH, waves: mkWaves(16, 4, 1.4) },
+      { id: '1-5', name: 'Niveau 5', available: true, startCash: 750, baseHp: 18, hpStep: 0.12, drop: { item: 'nicole_case', chance: 0.10 }, skin: 'ch1b5', bossH: 123, theme: 'zzz', path: CH1_PATH, waves: mkWaves(16, 4, 1.4) },
     ],
   },
 ];
+/* Objets (drops) et évolutions */
+const ITEMS = { nicole_case: { name: 'Valise de Nicole', icon: 'assets/items/nicole_case.png' } };
+const EVOLUTIONS = { nicole: { to: 'nicole_ssr', item: 'nicole_case', itemN: 1, gems: 5000 } };
 const LEVEL_GEMS = 100, CHAPTER_GEMS = 500;
 
 /* Mode infini : vagues générées sans fin (voir Battle.waveDef) */

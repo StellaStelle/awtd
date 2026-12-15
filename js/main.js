@@ -8,9 +8,38 @@ function show(name) {
   $('gembar').classList.toggle('hidden', name === 'menu' || name === 'battle');
   Audio_.music(name === 'battle' ? 'battle' : 'menu'); $('gems').textContent = Save.data.gems;
   checkOrientation();
-  if (name === 'story') renderStory(); if (name === 'team') renderTeam(); if (name === 'summon') renderSummon(); if (name === 'options') renderOptions();
+  if (name === 'story') renderStory(); if (name === 'team') renderTeam(); if (name === 'summon') renderSummon(); if (name === 'options') renderOptions(); if (name === 'evolve') renderEvolve();
 }
 const cardHTML = (id, extra = '') => { const c = CHARACTERS[id], r = RARITY[c.rarity]; return `<div class="card" data-id="${id}" style="--rc:${r.color}" draggable="true"><div class="pic" style="background-image:url('${c.portrait}')"></div><span class="rar">${c.rarity}</span>${extra}<div class="nm">${c.name}</div></div>`; };
+
+/* ---- ÉVOLUTION ---- */
+function renderEvolve() {
+  const d = Save.data, box = $('evoList'); box.innerHTML = '';
+  for (const [from, ev] of Object.entries(EVOLUTIONS)) {
+    const it = ITEMS[ev.item], have = (d.items && d.items[ev.item]) || 0, owns = (d.owned[from] || 0) > 0, hasItem = have >= ev.itemN, hasGems = d.gems >= ev.gems, can = owns && hasItem && hasGems;
+    const to = CHARACTERS[ev.to], news = (to.passives || []).filter((p) => p.lv > 0).map((p) => `<li><b>${p.n}</b> — ${p.d}</li>`).join('');
+    const el = document.createElement('div'); el.className = 'panel evo';
+    el.innerHTML = `<div>${cardHTML(from)}</div><div class="arrow">➜</div><div>${cardHTML(ev.to)}</div><div><h3>${CHARACTERS[from].name} ➜ ${to.name} (${to.rarity})</h3>
+      <ul class="req"><li class="${owns ? 'ok' : 'no'}">${owns ? '✔' : '✘'} Posséder ${CHARACTERS[from].name}</li>
+      <li class="${hasItem ? 'ok' : 'no'}">${hasItem ? '✔' : '✘'} <img src="${it.icon}" alt=""> ${it.name} ×${ev.itemN} <span class="muted">(tu en as ${have})</span></li>
+      <li class="${hasGems ? 'ok' : 'no'}">${hasGems ? '✔' : '✘'} 💎 ${ev.gems} <span class="muted">(tu as ${d.gems})</span></li></ul>
+      <p class="muted" style="margin:0">Stats augmentées, rareté ${to.rarity}, nouvelles attaques et passifs :</p><ul class="news">${news}</ul>
+      <button class="big gold" ${can ? '' : 'disabled'} data-from="${from}">🧬 Évoluer</button></div>`;
+    box.appendChild(el);
+  }
+  box.querySelectorAll('button[data-from]').forEach((b) => (b.onclick = () => evolveChar(b.dataset.from)));
+  const il = $('itemList'), ids = Object.keys(d.items || {}).filter((k) => d.items[k] > 0);
+  il.innerHTML = ids.length ? ids.map((k) => `<div class="it"><img src="${ITEMS[k].icon}" alt="">${ITEMS[k].name} ×${d.items[k]}</div>`).join('') : '<p class="muted">Aucun objet pour le moment. La Valise de Nicole peut tomber (10%) en terminant le niveau 5 de la Story.</p>';
+  $('gems').textContent = d.gems;
+}
+function evolveChar(from) {
+  const d = Save.data, ev = EVOLUTIONS[from]; if (!ev) return;
+  if (!(d.owned[from] > 0) || (d.items[ev.item] || 0) < ev.itemN || d.gems < ev.gems) return;
+  d.gems -= ev.gems; d.items[ev.item] -= ev.itemN; d.owned[from]--; if (d.owned[from] <= 0) { delete d.owned[from]; d.team = d.team.map((id) => (id === from ? ev.to : id)); }
+  else if (d.team.includes(from) === false && d.team.length < 5) d.team.push(ev.to);
+  d.owned[ev.to] = (d.owned[ev.to] || 0) + 1; if (d.team.length > 5) d.team.length = 5; Save.save(); Audio_.sfx('win');
+  toast(`🧬 ${CHARACTERS[from].name} a évolué en ${CHARACTERS[ev.to].name} !`); renderEvolve();
+}
 
 /* ---- MOBILE / ÉCRAN ---- */
 const isTouch = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -203,6 +232,7 @@ function endBattle(win) {
     if (!d.cleared[lv.id] || (d.opts.repeatRewards && Save.isAdmin())) gems += LEVEL_GEMS; d.cleared[lv.id] = true;
     const ch = CHAPTERS.find((c) => c.levels.some((l) => l.id === lv.id));
     if (ch && ch.levels.every((l) => d.cleared[l.id]) && !d.chapterClaimed[ch.id]) { d.chapterClaimed[ch.id] = true; gems += CHAPTER_GEMS; extra = `<p>🏆 Chapitre terminé ! +${CHAPTER_GEMS} 💎</p>`; }
+    if (lv.drop && Math.random() < lv.drop.chance) { d.items = d.items || {}; d.items[lv.drop.item] = (d.items[lv.drop.item] || 0) + 1; extra += `<p style="font-size:24px"><img src="${ITEMS[lv.drop.item].icon}" alt="" style="height:44px;vertical-align:middle"> Objet obtenu : <b>${ITEMS[lv.drop.item].name}</b> !</p>`; }
     d.gems += gems; Save.save();
   }
   box.className = win ? 'win' : 'lose';

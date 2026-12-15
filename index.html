@@ -9,7 +9,7 @@
 <title>AWTD – Anime Wars Tower Defense</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1797280041">
+<link rel="stylesheet" href="css/style.css?v=1797337472">
 </head>
 <body>
 <div id="app">
@@ -24,6 +24,7 @@
       <button class="big" data-go="story">⚔️ Story</button>
       <button class="big" data-go="team">👥 Team</button>
       <button class="big" data-go="summon">✨ Summon</button>
+      <button class="big" data-go="evolve">🧬 Évolution</button>
       <button class="big" data-go="options">⚙️ Options</button>
     </div>
     <p class="hint">Clique n'importe où pour activer le son.</p>
@@ -45,6 +46,13 @@
       <div class="panel"><h3>Inventaire</h3><div id="inventory" class="grid"></div><p id="invEmpty" class="muted hidden">Aucun personnage. Va invoquer dans « Summon » !</p></div>
       <div class="panel"><h3>Équipe <span id="teamCount" class="muted"></span> <button id="teamPass" style="font-size:15px;padding:4px 12px">📜 Passifs</button></h3><div id="slots"></div><p class="muted">Clique sur un personnage pour l'ajouter, clique sur un emplacement pour le retirer (ou glisse-dépose).</p></div>
     </div>
+  </section>
+
+  <!-- ÉVOLUTION -->
+  <section id="evolve" class="screen">
+    <header><button class="back" data-go="menu">◀ Retour</button><h2>Évolution</h2></header>
+    <div id="evoList"></div>
+    <div class="panel"><h3>Objets</h3><div id="itemList" class="itemlist"></div></div>
   </section>
 
   <!-- SUMMON -->
@@ -108,10 +116,10 @@
 </div>
 <div id="toast" class="hidden"></div>
 
-<script src="js/data.js?v=1797280041"></script>
-<script src="js/core.js?v=1797280041"></script>
-<script src="js/battle.js?v=1797280041"></script>
-<script src="js/render.js?v=1797280041"></script>
-<script src="js/main.js?v=1797280041"></script>
+<script src="js/data.js?v=1797337472"></script>
+<script src="js/core.js?v=1797337472"></script>
+<script src="js/battle.js?v=1797337472"></script>
+<script src="js/render.js?v=1797337472"></script>
+<script src="js/main.js?v=1797337472"></script>
 </body>
 </html>

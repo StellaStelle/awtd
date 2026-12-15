@@ -146,7 +146,8 @@ class Battle {
       if (e.hp <= 0) continue; e.hit = Math.max(0, e.hit - dt);
       if (e.slow > 0) e.slow -= dt;
       if (e.blue > 0) e.blue -= dt; for (const b of e.burn) { b.t -= dt; b.tick += dt; if (b.tick >= 1) { b.tick -= 1; this.damage(e, b.dps * (e.blue > 0 ? e.blueMul || 1.6 : 1), e.blue > 0 ? '#5ab0ff' : '#ff8a3d'); } } e.burn = e.burn.filter((b) => b.t > 0);
-      if (this.enemyStun <= 0) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
+      if (e.stunT > 0) e.stunT -= dt;
+      if (this.enemyStun <= 0 && !(e.stunT > 0)) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
       if (e.type === 'boss' && this.enemyStun <= 0) { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
       if (e.d >= this.total) { e.hp = 0; e.leaked = true; if (e.type === 'boss') this.baseHp = 0; else this.baseHp -= 1; this.shake = 0.4; this.hooks.change(); }
     }
@@ -233,18 +234,19 @@ class Battle {
         if (tg2) { face(tg2); const ex = this.has(u, 'explosivePotion'); u.t.b = (ex ? 3.2 : 3.6) * (s.cd / 1); u.anim = { n: 'throw', t: 0, d: 0.5 }; Audio_.sfx('potion');
           this.proj.push({ k: 'potion', rot: 0, x: u.x, y: u.y - 34, sx: u.x, sy: u.y - 34, tx: tg2.x, ty: tg2.y, t: 0, d: 0.7, ex, dmg: s.dmg * (ex ? 2.6 : 1.5), burn: s.dmg * (this.has(u, 'burn2') ? 0.15 : 0.10) }); }
       }
-    } else if (u.id === 'nicole') {
+    } else if (u.id === 'nicole' || u.id === 'nicole_ssr') {
+      const ss = u.id === 'nicole_ssr'; if (ss && this.has(u, 'ally')) this.updateNicoleAllies(u, dt, s);
       if (this.has(u, 'hole')) {
         const tg = this.eligible(u, s.range)[0];
         if (tg && u.t.a <= 0) {
           const dur = this.has(u, 'hole3') ? 6.5 : 5, wait = this.has(u, 'hole2') ? 2.2 : 3; face(tg); u.t.a = dur + wait; u.anim = { n: 'shoot', t: 0, d: 0.6 };
-          const pr = this.posAt(tg.d + this.enemySpeed(tg) * 0.7); this.proj.push({ k: 'hole', x: u.x + u.face * 22, y: u.y - 34, tx: pr.x, ty: pr.y, speed: 380, owner: u, dur, r: this.has(u, 'hole3') ? 100 : 75 }); Audio_.sfx('beam');
+          const pr = this.posAt(tg.d + this.enemySpeed(tg) * 0.7); this.proj.push({ k: 'hole', x: u.x + u.face * 22, y: u.y - 34, tx: pr.x, ty: pr.y, speed: 380, owner: u, dur, r: ss ? (this.has(u, 'hole3') ? 145 : 110) : (this.has(u, 'hole3') ? 100 : 75), big: ss }); Audio_.sfx('beam');
         }
       } else {
         const tg = this.eligible(u, s.range)[0];
         if (tg && u.t.a <= 0) {
           face(tg); u.t.a = s.cd; u.anim = { n: 'swing', t: 0, d: 0.35 }; this.damage(tg, s.dmg, '#ffd0ec'); Audio_.sfx('hit');
-          const g = this.has(u, 'cash3') ? 3 : this.has(u, 'cash2') ? 2 : this.has(u, 'cash') ? 1 : 0;
+          const g = ss ? (this.has(u, 'ally3') ? 8 : this.has(u, 'ally2') ? 5 : this.has(u, 'ally') ? 3 : 0) : (this.has(u, 'cash3') ? 3 : this.has(u, 'cash2') ? 2 : this.has(u, 'cash') ? 1 : 0);
           if (g) { this.cash += g; this.float(u.x + rnd(-8, 8), u.y - 90, '+' + g + '💰', '#ffe36e'); this.hooks.change(); }
         }
       }
@@ -313,7 +315,7 @@ class Battle {
       const h = this.holes[i]; h.life -= dt; h.tick -= dt;
       if (h.life <= 0 || !this.units.includes(h.owner)) { this.holes.splice(i, 1); continue; }
       const s = this.stats(h.owner);
-      for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(h.owner) && Math.hypot(e.x - h.x, e.y - h.y) <= h.r && !(e.slow > 0 && e.slowMul < 0.9)) this.slowE(e, 0.9, 0.4);
+      for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(h.owner) && Math.hypot(e.x - h.x, e.y - h.y) <= h.r && !(e.slow > 0 && e.slowMul < (h.big ? 0.7 : 0.9))) this.slowE(e, h.big ? 0.7 : 0.9, 0.4);
       if (h.tick <= 0) { h.tick = 0.5; for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(h.owner) && Math.hypot(e.x - h.x, e.y - h.y) <= h.r) { this.damage(e, s.dmg * 0.7, '#c9a0ff'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.2, c: '#9b5cff' }); } }
     }
   }
@@ -407,6 +409,40 @@ class Battle {
     const tg = this.eligible(u, s.range)[0];
     if (tg && u.t.a <= 0) { face(tg); u.t.a = s.cd; u.anim = { n: 'bash', t: 0, d: 0.45 }; this.timers.push({ t: 0.18, f: () => { if (tg.hp > 0) { this.damage(tg, s.dmg, '#e8e0c8'); this.fx.push({ k: 'puff', x: tg.x, y: tg.y, t: 0, d: 0.25, c: '#fff' }); Audio_.sfx('hit'); } } }); }
   }
+  stunEnemy(e, sec) { e.stunT = Math.max(e.stunT || 0, e.type === 'boss' ? sec * 0.34 : sec); }
+  /* Nicole Demara (SSR) : Anby (épée électrique) et Billy (tir en zone) */
+  updateNicoleAllies(u, dt, s) {
+    if (!u.al) { u.al = { anby: { ox: -46, t: 1.0, anim: null, face: 1 }, billy: { ox: 46, t: 8, anim: null, face: 1 } }; for (const c of Object.values(u.al)) this.fx.push({ k: 'smoke', x: u.x + c.ox, y: u.y, t: 0, d: 0.5 }); }
+    const up = this.ups(u), a = u.al.anby, b = u.al.billy, c3 = this.has(u, 'ally3'), c2 = this.has(u, 'ally2');
+    for (const c of [a, b]) if (c.anim) { c.anim.t += dt; if (c.anim.t >= c.anim.d) c.anim = null; }
+    a.t -= dt; b.t -= dt;
+    const ax = u.x + a.ox, bx = u.x + b.ox;
+    if (a.t <= 0) {
+      const R = s.range + 45, tg = this.enemies.filter((e) => e.hp > 0 && e.p <= up && Math.hypot(e.x - ax, e.y - u.y) <= R).sort((p, q) => q.d - p.d)[0];
+      if (tg) {
+        a.t = c3 ? 1.7 : c2 ? 2.2 : 2.8; a.face = tg.x >= ax ? 1 : -1; a.anim = { t: 0, d: 0.55 };
+        this.timers.push({ t: 0.25, f: () => {
+          if (!this.units.includes(u) || tg.hp <= 0) return;
+          this.damage(tg, s.dmg * 2.2, '#9fe8ff'); this.stunEnemy(tg, 3); this.fx.push({ k: 'puff', x: tg.x, y: tg.y, t: 0, d: 0.3, c: '#9fe8ff' }); Audio_.sfx('hit');
+          // éclair : rebondit sur 5 ennemis (50% des dégâts, 1 s de stun)
+          let prev = tg; const hit = new Set([tg.id]);
+          for (let i = 0; i < 5; i++) {
+            const nx = this.enemies.filter((e) => e.hp > 0 && !hit.has(e.id) && e.p <= up && Math.hypot(e.x - prev.x, e.y - prev.y) <= 190).sort((p, q) => Math.hypot(p.x - prev.x, p.y - prev.y) - Math.hypot(q.x - prev.x, q.y - prev.y))[0];
+            if (!nx) break; hit.add(nx.id); this.fx.push({ k: 'bolt', x1: prev.x, y1: prev.y - 20, x2: nx.x, y2: nx.y - 20, t: 0, d: 0.35 });
+            this.damage(nx, s.dmg * 2.2 * 0.5, '#bfefff'); this.stunEnemy(nx, 1); prev = nx;
+          }
+        } });
+      } else a.t = 0.15;
+    }
+    if (b.t <= 0) {
+      const R = s.range + 100 + 20, near = this.enemies.some((e) => e.hp > 0 && e.p <= up && Math.hypot(e.x - bx, e.y - u.y) <= R);
+      if (near) {
+        b.t = c3 ? 14 : c2 ? 17 : 20; b.anim = { t: 0, d: 0.9 };
+        this.timers.push({ t: 0.35, f: () => { if (!this.units.includes(u)) return; this.fx.push({ k: 'burst', x: bx, y: u.y - 30, r: R, t: 0, d: 0.6 }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.2);
+          for (const e of this.enemies) if (e.hp > 0 && e.p <= this.ups(u) && Math.hypot(e.x - bx, e.y - u.y) <= R) { this.damage(e, s.dmg * 3.2, '#ffe36e'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffd45e' }); } } });
+      } else b.t = 0.3;
+    }
+  }
   makeKclones(u) { u.kc = [{ ox: -36, t: 0.2, anim: null, face: 1 }, { ox: 36, t: 0.5, anim: null, face: 1 }]; for (const c of u.kc) this.fx.push({ k: 'smoke', x: u.x + c.ox, y: u.y, t: 0, d: 0.5 }); }
   throwKunai(x, y, tg, dmg) { this.proj.push({ k: 'kunai', x, y, tx: tg.x, ty: tg.y, tg, speed: 560, dmg }); Audio_.sfx('kiki'); }
   updatePclones(dt) {
@@ -464,7 +500,7 @@ class Battle {
     if ((p.k === 'kunai' || p.k === 'cat') && p.tg && p.tg.hp > 0) { p.tx = p.tg.x; p.ty = p.tg.y - 4; }
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), st = p.speed * dt; p.ang = Math.atan2(dy, dx);
     if (d <= st) { if (p.k === 'kiki') { const near = this.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - p.tx, e.y - p.ty) < 38).sort((a, b) => b.d - a.d)[0]; if (near) this.damage(near, p.dmg, '#ffe96e'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.25, c: '#ffe96e' }); }
-      else if (p.k === 'hole') { this.holes.push({ x: p.tx, y: p.ty, r: p.r, life: p.dur, max: p.dur, owner: p.owner, tick: 0.2 }); this.shake = Math.max(this.shake, 0.08); }
+      else if (p.k === 'hole') { this.holes.push({ x: p.tx, y: p.ty, r: p.r, life: p.dur, max: p.dur, owner: p.owner, tick: 0.2, big: p.big }); this.shake = Math.max(this.shake, p.big ? 0.22 : 0.08); if (p.big) { this.fx.push({ k: 'ring', x: p.tx, y: p.ty, r: p.r * 1.4, t: 0, d: 0.7, c: '#b07cff' }); this.fx.push({ k: 'ring', x: p.tx, y: p.ty, r: p.r * 0.8, t: 0, d: 0.5, c: '#ff9a3d' }); } }
       else if (p.k === 'cat') { if (p.tg && p.tg.hp > 0) { this.damage(p.tg, p.dmg, '#ffd9f0'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.2, c: '#ffc0e8' }); } }
       else if (p.k === 'kunai') { if (p.tg && p.tg.hp > 0) { this.damage(p.tg, p.dmg, '#cfe3ff'); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.2, c: '#cfe3ff' }); } }
       else if (p.k === 'masenko') { this.aoe(p.tx, p.ty, p.r, p.dmg, { ring: '#ffe96e' }); this.fx.push({ k: 'puff', x: p.tx, y: p.ty, t: 0, d: 0.5, c: '#fff4a0' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.25); }
