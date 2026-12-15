@@ -61,7 +61,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
     if (u.id === 'nicole_ssr' && u.al) {
       const A = SPRITES.anby, B = SPRITES.billy, a = u.al.anby, b = u.al.billy, ax = u.x + a.ox, bx = u.x + b.ox;
       for (const [c, x, S, fr] of [[a, ax, A, a.anim ? frame(A.slash, a.anim.t, a.anim.d) : A.idle[Math.floor(tm * 3) % 2]], [b, bx, B, b.anim ? frame(B.shoot, b.anim.t, b.anim.d) : B.idle[Math.floor(tm * 3 + 1) % 2]]]) {
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, u.y + 2, 18, 5, 0, 0, 7); ctx.fill(); spr(ctx, fr, x, u.y, 0.8, c.face || dir, 0.96);
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, u.y + 2, 18, 5, 0, 0, 7); ctx.fill(); spr(ctx, fr, x, u.y, c === a ? 1.0 : 0.95, (c.face || dir) * (c === a ? -1 : 1), 0.98);
         if (c === a && a.anim && a.anim.t / a.anim.d > 0.3 && a.anim.t / a.anim.d < 0.7) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#aef0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + (a.face || 1) * 22, u.y - 34, 26, (a.face || 1) > 0 ? -1.2 : Math.PI - 0.4, (a.face || 1) > 0 ? 0.5 : Math.PI + 1.2, (a.face || 1) < 0); ctx.stroke(); ctx.restore(); }
       }
     }
