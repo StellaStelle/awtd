@@ -81,7 +81,7 @@ const CHARACTERS = {
   nicole_ssr: {
     id: 'nicole_ssr', name: 'Nicole Demara', title: 'La négociatrice de Cunning Hares', rarity: 'SSR', cost: 250, maxPlace: 2, evolved: true,
     portrait: SPRITES.nicole.portrait, idle: 'nicole',
-    base: { dmg: 20, range: 80, cd: 0.5 },
+    base: { dmg: 20, range: 115, cd: 0.5 },
     pathNames: ['Cunning Hares', 'Singularité'],
     passives: [
       { n: 'Coups de valise', d: 'Frappes rapides de la valise (courte portée).', p: 0, lv: 0 },
@@ -169,7 +169,7 @@ const CHARACTERS = {
   nicole: {
     id: 'nicole', name: 'Nicole', title: 'La businesswoman à la valise', rarity: 'R', cost: 100, maxPlace: 3,
     portrait: SPRITES.nicole.portrait, idle: 'nicole',
-    base: { dmg: 11, range: 70, cd: 0.55 },
+    base: { dmg: 11, range: 100, cd: 0.55 },
     pathNames: ['Valise en or', 'Trou noir'],
     passives: [
       { n: 'Coups rentables', d: 'Chaque coup de valise rapporte un peu d\'argent (bien moins que Bulma) : +1 💰 puis jusqu\'à +3 par coup.', p: 0, lv: 3 },
