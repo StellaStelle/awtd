@@ -321,10 +321,10 @@ const BANNER_TEST = {
 
 /* Ennemis */
 const ENEMY_TYPES = {
-  normal:   { name: 'Slime',     color: '#6fd36f', hp: 100, speed: 55, reward: 12, size: 15 },
-  powerful: { name: 'Golem',     color: '#d08a4a', hp: 300, speed: 42, reward: 25, size: 19 },
-  haste:    { name: 'Loup',      color: '#58c9ff', hp: 80,  speed: 50, reward: 14, size: 13 },
-  boss:     { name: 'Gardien',   color: '#c53a5a', hp: 2600, speed: 26, reward: 400, size: 34 },
+  normal:   { name: 'Normal',     color: '#6fd36f', hp: 100, speed: 55, reward: 12, size: 15 },
+  powerful: { name: 'Powerful',     color: '#d08a4a', hp: 300, speed: 42, reward: 25, size: 19 },
+  haste:    { name: 'Rapide',      color: '#58c9ff', hp: 80,  speed: 50, reward: 14, size: 13 },
+  boss:     { name: 'Boss',   color: '#c53a5a', hp: 2600, speed: 26, reward: 400, size: 34 },
 };
 
 /* Chapitres & niveaux */
