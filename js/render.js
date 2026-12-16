@@ -27,6 +27,15 @@ Battle.prototype.unitFrame = function (u, tm) {
 Battle.prototype.drawUnit = function (ctx, u) {
   const tm = performance.now() / 1000, sc = SC[CHARACTERS[u.id].idle];
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 2, 26, 8, 0, 0, 7); ctx.fill();
+  if (u.id === 'nicole_ssr') { // aura néon (comme la map) : halo cyan/magenta, anneaux au sol, étincelles montantes
+    const pu = 0.65 + 0.35 * Math.sin(tm * 3 + u.uid);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(u.x, u.y - 34, 6, u.x, u.y - 34, 74); g.addColorStop(0, `rgba(255,70,190,${0.45 * pu})`); g.addColorStop(0.55, `rgba(70,200,255,${0.24 * pu})`); g.addColorStop(1, 'rgba(70,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(u.x - 80, u.y - 110, 160, 130);
+    ctx.lineWidth = 2.5; for (let i = 0; i < 2; i++) { const r = (tm * 0.55 + i * 0.5) % 1; ctx.globalAlpha = (1 - r) * 0.9; ctx.strokeStyle = i ? '#ff4fc0' : '#4fd8ff'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 3, 22 + r * 26, 7 + r * 9, 0, 0, 7); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(90,220,255,${0.55 * pu})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, u.y + 3, 24, 7.5, 0, 0, 7); ctx.stroke();
+    for (let i = 0; i < 9; i++) { const r = (tm * 0.45 + i * 0.113) % 1; ctx.globalAlpha = (1 - r) * 0.95; ctx.fillStyle = i % 2 ? '#ff7ad8' : '#8be8ff'; ctx.fillRect(Math.round(u.x - 26 + ((i * 37) % 52) + Math.sin(tm * 2 + i) * 4), Math.round(u.y - 4 - r * 95), 3, 3); }
+    ctx.restore();
+  }
   if (u.buff > 0) { const pu = 0.6 + 0.4 * Math.sin(tm * 6);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, u.y - 110, 0, u.y + 4); g.addColorStop(0, 'rgba(120,230,255,0)'); g.addColorStop(1, `rgba(120,230,255,${0.35 * pu})`); ctx.fillStyle = g; ctx.fillRect(u.x - 30, u.y - 110, 60, 114);
     ctx.strokeStyle = `rgba(160,240,255,${0.5 + 0.4 * pu})`; ctx.lineWidth = 3; for (let i = 0; i < 2; i++) { const r = ((tm * 0.9 + i * 0.5) % 1); ctx.globalAlpha = 1 - r; ctx.beginPath(); ctx.ellipse(u.x, u.y + 2 - r * 60, 30 - r * 6, 10, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
