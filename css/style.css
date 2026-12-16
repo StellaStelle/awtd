@@ -208,3 +208,5 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 .evo button.big { margin-top:6px; } .evo button:disabled { opacity:.45; cursor:not-allowed; filter:grayscale(.6); }
 .itemlist { display:flex; gap:12px; flex-wrap:wrap; } .itemlist .it { display:flex; align-items:center; gap:8px; background:#1c1838; border:1px solid var(--line); border-radius:12px; padding:6px 12px; font-size:18px; } .itemlist img { width:38px; height:38px; object-fit:contain; }
 @media (max-width:900px) { .evo { grid-template-columns:110px 30px 110px; } .evo > div:last-child { grid-column:1 / -1; } }
+
+.card .slotpass { position:absolute; bottom:28px; right:4px; padding:1px 6px; font-size:14px; border-radius:8px; background:#000a; border:1px solid #fff4; cursor:pointer; z-index:2; }

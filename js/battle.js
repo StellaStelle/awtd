@@ -68,8 +68,8 @@ class Battle {
     if (upg.unlock === 'kclone') this.makeKclones(u);
     if (upg.unlock === 'aqua') { u.aq = { t: 2, x: u.x + 38, y: u.y + 4, anim: 0 }; }
     if (upg.unlock === 'trunks') {
-      u.tr = true; this.freeze = true; u.trans = { t: 0, d: 3.2 }; Audio_.jingle('kame'); this.float(u.x, u.y - 120, 'TRUNKS ARRIVE !', '#ffe45e');
-      this.timers.push({ t: 0.8, f: () => Audio_.sfx('beam') }, { t: 1.4, f: () => { Audio_.sfx('upgrade'); this.flash = 0.5; } }, { t: 3.2, f: () => { u.trans = null; this.freeze = false; this.flash = 0.4; Audio_.sfx('lr'); } });
+      u.tr = true; this.freeze = true; u.trans = { t: 0, d: 3.2 }; Audio_.duck(true); Audio_.jingle('kame'); this.float(u.x, u.y - 120, 'TRUNKS ARRIVE !', '#ffe45e');
+      this.timers.push({ t: 0.8, f: () => Audio_.sfx('beam') }, { t: 1.4, f: () => { Audio_.sfx('upgrade'); this.flash = 0.5; } }, { t: 3.2, f: () => { Audio_.duck(false); u.trans = null; this.freeze = false; this.flash = 0.4; Audio_.sfx('lr'); } });
     }
     if (upg.unlock === 'explosion' || upg.unlock === 'kamehameha') u.abCd = 5;
     this.hooks.change(); return true;
@@ -116,11 +116,15 @@ class Battle {
   slowE(e, m, dur) { e.slow = dur; e.slowMul = m; }
   float(x, y, text, color) { this.texts.push({ x, y, text, color, t: 0 }); }
   aoe(x, y, r, n, opts = {}) {
+    r *= 1.2; // zones circulaires élargies
     for (const e of this.enemies) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r) { this.damage(e, n, opts.color); if (opts.burn) this.burn(e, opts.burn, 5); if (opts.slow) this.slowE(e, 0.9, 10); }
     this.fx.push({ k: 'ring', x, y, r, t: 0, d: 0.45, c: opts.ring || '#ffb347' });
   }
   eligible(u, range) { // ennemis que l'unité peut frapper (powerful N => unité améliorée N)
-    return this.enemies.filter((e) => e.hp > 0 && e.p <= this.ups(u) && Math.hypot(e.x - u.x, e.y - u.y) <= range).sort((a, b) => b.d - a.d);
+    const m = u.tgt || 'first', dist = (e) => Math.hypot(e.x - u.x, e.y - u.y);
+    const cmp = { first: (a, b) => b.d - a.d, last: (a, b) => a.d - b.d, close: (a, b) => dist(a) - dist(b), strong: (a, b) => b.hp - a.hp, weak: (a, b) => a.hp - b.hp,
+      shield: (a, b) => ((b.p > 0 || b.type === 'boss') - (a.p > 0 || a.type === 'boss')) || b.d - a.d }[m] || ((a, b) => b.d - a.d);
+    return this.enemies.filter((e) => e.hp > 0 && e.p <= this.ups(u) && Math.hypot(e.x - u.x, e.y - u.y) <= range).sort(cmp);
   }
   applyStun(u, dur) {
     if (this.has(u, 'trunks')) { u.half = Math.max(u.half, dur); this.float(u.x, u.y - 70, 'Stun annulé (-50%)', '#7ee2ff'); return; }
@@ -149,7 +153,7 @@ class Battle {
       if (e.stunT > 0) e.stunT -= dt;
       if (this.enemyStun <= 0 && !(e.stunT > 0)) { e.d += this.enemySpeed(e) * dt; const p = this.posAt(e.d); e.x = p.x; e.y = p.y; }
       if (e.type === 'boss' && this.enemyStun <= 0) { e.bossT -= dt; if (e.bossT <= 0) { e.bossT = 8; this.bossAttack(e); } }
-      if (e.d >= this.total) { e.hp = 0; e.leaked = true; if (e.type === 'boss') this.baseHp = 0; else this.baseHp -= 1; this.shake = 0.4; this.hooks.change(); }
+      if (e.d >= this.total) { e.hp = 0; e.leaked = true; if (e.type === 'boss') this.baseHp = 0; else this.baseHp -= (e.type === 'powerful' ? 2 : 1); this.shake = 0.4; this.hooks.change(); }
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0 && !e.leaked ? true : false);
     // unités
@@ -240,7 +244,7 @@ class Battle {
         const tg = this.eligible(u, s.range)[0];
         if (tg && u.t.a <= 0) {
           const dur = this.has(u, 'hole3') ? 6.5 : 5, wait = this.has(u, 'hole2') ? 2.2 : 3; face(tg); u.t.a = dur + wait; u.anim = { n: 'shoot', t: 0, d: 0.6 };
-          const pr = this.posAt(tg.d + this.enemySpeed(tg) * 0.7); this.proj.push({ k: 'hole', x: u.x + u.face * 22, y: u.y - 34, tx: pr.x, ty: pr.y, speed: 380, owner: u, dur, r: ss ? (this.has(u, 'hole3') ? 145 : 110) : (this.has(u, 'hole3') ? 100 : 75), big: ss }); Audio_.sfx('beam');
+          const pr = this.posAt(tg.d + this.enemySpeed(tg) * 0.7); this.proj.push({ k: 'hole', x: u.x + u.face * 22, y: u.y - 34, tx: pr.x, ty: pr.y, speed: 380, owner: u, dur, r: 1.2 * (ss ? (this.has(u, 'hole3') ? 145 : 110) : (this.has(u, 'hole3') ? 100 : 75)), big: ss }); Audio_.sfx('beam');
         }
       } else {
         const tg = this.eligible(u, s.range)[0];
@@ -287,7 +291,7 @@ class Battle {
       if (this.has(u, 'staff') && u.t.b <= 0) {
         const all = this.eligible(u, s.range * 0.95);
         if (all.length) { face(all[0]); u.t.b = this.has(u, 'staff3') ? 2.8 : this.has(u, 'staff2') ? 3.5 : 4.5; u.anim = { n: 'staff', t: 0, d: 0.8 }; Audio_.sfx('potion');
-          this.timers.push({ t: 0.35, f: () => { let n = 0; for (const e of this.eligible(u, s.range * 0.95)) { this.damage(e, s.dmg * 2.2, '#ff8a8a'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffb0b0' }); n++; } this.fx.push({ k: 'ring', x: u.x, y: u.y - 20, r: s.range * 0.95, t: 0, d: 0.45, c: '#ff5a5a' }); Audio_.sfx('hit'); } }); }
+          this.timers.push({ t: 0.35, f: () => { let n = 0; for (const e of this.eligible(u, s.range * 1.15)) { this.damage(e, s.dmg * 2.2, '#ff8a8a'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffb0b0' }); n++; } this.fx.push({ k: 'ring', x: u.x, y: u.y - 20, r: s.range * 1.15, t: 0, d: 0.45, c: '#ff5a5a' }); Audio_.sfx('hit'); } }); }
       }
       if (this.has(u, 'gkame') && u.t.c <= 0) {
         const tk = this.eligible(u, s.range + 40)[0];
@@ -337,8 +341,8 @@ class Battle {
       const up = this.ups(b.owner);
       if (!this.enemies.some((e) => e.hp > 0 && e.p <= up && Math.hypot(e.x - b.x, e.y - b.y) < 26)) continue;
       this.bombs.splice(i, 1);
-      const s = this.stats(b.owner), L = this.has(b.owner, 'bomb3') ? 190 : 105, ca = Math.cos(b.ang), sa = Math.sin(b.ang);
-      for (const e of this.enemies) { if (e.hp <= 0 || e.p > up) continue; const dx = e.x - b.x, dy = e.y - b.y, al = dx * ca + dy * sa, pe = -dx * sa + dy * ca; if (Math.abs(al) <= L && Math.abs(pe) <= 34) { this.damage(e, s.dmg * 2.4, '#ffb0e8'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffd0f0' }); } }
+      const s = this.stats(b.owner), L = (this.has(b.owner, 'bomb3') ? 190 : 105) * 1.25, ca = Math.cos(b.ang), sa = Math.sin(b.ang);
+      for (const e of this.enemies) { if (e.hp <= 0 || e.p > up) continue; const dx = e.x - b.x, dy = e.y - b.y, al = dx * ca + dy * sa, pe = -dx * sa + dy * ca; if (Math.abs(al) <= L && Math.abs(pe) <= 44) { this.damage(e, s.dmg * 2.4, '#ffb0e8'); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.3, c: '#ffd0f0' }); } }
       this.fx.push({ k: 'spark', x: b.x, y: b.y - 6, ang: b.ang, len: L, t: 0, d: 0.55 }); this.fx.push({ k: 'ring', x: b.x, y: b.y, r: 40, t: 0, d: 0.35, c: '#ff8fd0' }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.08);
     }
   }
@@ -361,10 +365,11 @@ class Battle {
   /* dégâts réellement infligés par attaque (affichés dans le panneau) */
   attackDmg(u) { const d = this.stats(u).dmg; if (u.id !== 'freischutz') return d; if (this.has(u, 'seven')) { const n = (u.shots || 0) + 1; return n >= 7 ? d * 57 : d * [1.6, 2.0, 2.5, 3.1, 3.8, 4.6][n - 1]; } return this.has(u, 'bullet') ? d * 3.0 : d; }
   fzShoot(u, tg, o) { // o: { w, dmg, len, blue: {dps, dur, mul}, seven }
-    const lead = 0.35, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), face = u.face || 1, ox = u.x + face * 53, oy = u.y - 70;
+    o = Object.assign({}, o, { w: o.w * 1.25 });
+    const lead = 0.2, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), face = u.face || 1, ox = u.x + face * 53, oy = u.y - 70;
     const dx = pr.x - ox, dy = (pr.y - 6) - oy, l = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx);
     this.fx.push({ k: 'rings', x: ox, y: oy, ang, w: o.w, t: 0, d: 0.8 });
-    this.timers.push({ t: 0.35, f: () => { if (!this.units.includes(u)) return; this.fbullets.push({ owner: u, x: ox, y: oy, nx: dx / l, ny: dy / l, ang, len: o.len, w: o.w, dmg: o.dmg, blue: o.blue, travel: 0, hit: new Set() }); Audio_.sfx('beam'); this.shake = Math.max(this.shake, 0.1 + o.w / 400); } });
+    this.timers.push({ t: 0.35, f: () => { if (!this.units.includes(u)) return; let nx = dx / l, ny = dy / l, an = ang; if (tg.hp > 0 && !tg.leaked && !o.seven) { const q = this.posAt(tg.d + this.enemySpeed(tg) * 0.08), qx = q.x - ox, qy = (q.y - 6) - oy, ql = Math.hypot(qx, qy) || 1; nx = qx / ql; ny = qy / ql; an = Math.atan2(qy, qx); } this.fbullets.push({ owner: u, x: ox, y: oy, nx, ny, ang: an, len: o.len, w: o.w, dmg: o.dmg, blue: o.blue, travel: 0, hit: new Set() }); Audio_.sfx('bullet'); this.shake = Math.max(this.shake, 0.1 + o.w / 400); } });
   }
   updateFbullets(dt) {
     for (let i = this.fbullets.length - 1; i >= 0; i--) {
@@ -373,6 +378,11 @@ class Battle {
         if (e.hp <= 0 || b.hit.has(e.id) || e.p > up) continue;
         const px = e.x - b.x, py = e.y - b.y, t = px * b.nx + py * b.ny, perp = Math.abs(px * b.ny - py * b.nx);
         if (t > -20 && t <= b.travel && t < b.len && perp < b.w / 2 + ENEMY_TYPES[e.type].size) { b.hit.add(e.id); this.damage(e, b.dmg, '#8fc4ff'); if (b.blue) this.blueFlame(e, b.blue.dps, b.blue.dur, b.blue.mul); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.35, c: '#6aa8ff' }); }
+      }
+      for (const a of this.units) { // tir allié : stun 2 s
+        if (a === b.owner || b.hit.has('u' + a.uid)) continue;
+        const px = a.x - b.x, py = (a.y - 30) - b.y, t = px * b.nx + py * b.ny, perp = Math.abs(px * b.ny - py * b.nx);
+        if (t > 20 && t <= b.travel && t < b.len && perp < b.w / 2 + 18) { b.hit.add('u' + a.uid); a.stun = Math.max(a.stun || 0, 2); this.float(a.x, a.y - 90, '💫 Touché ! 2s', '#9bb8ff'); this.fx.push({ k: 'puff', x: a.x, y: a.y - 30, t: 0, d: 0.35, c: '#6aa8ff' }); this.hooks.change(); }
       }
       if (b.travel > b.len + 60) this.fbullets.splice(i, 1);
     }
@@ -435,7 +445,7 @@ class Battle {
       } else a.t = 0.15;
     }
     if (b.t <= 0) {
-      const R = s.range + 100 + 20, near = this.enemies.some((e) => e.hp > 0 && e.p <= up && Math.hypot(e.x - bx, e.y - u.y) <= R);
+      const R = (s.range + 120) * 1.25, near = this.enemies.some((e) => e.hp > 0 && e.p <= up && Math.hypot(e.x - bx, e.y - u.y) <= R);
       if (near) {
         b.t = c3 ? 14 : c2 ? 17 : 20; b.anim = { t: 0, d: 0.9 };
         this.timers.push({ t: 0.35, f: () => { if (!this.units.includes(u)) return; this.fx.push({ k: 'burst', x: bx, y: u.y - 30, r: R, t: 0, d: 0.6 }); Audio_.sfx('boom'); this.shake = Math.max(this.shake, 0.2);
@@ -458,19 +468,19 @@ class Battle {
   /* Rayon (Masenko) : visée anticipée sur la cible, puis le rayon reste actif ~0.55s et touche
      chaque ennemi une seule fois dès qu'il entre dans la ligne (même les très rapides). */
   fireBeam(u, tg, o) {
-    const lead = o.delay + 0.2, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), d = u.face || 1;
+    const lead = o.delay + 0.05, pr = this.posAt(tg.d + this.enemySpeed(tg) * lead), d = u.face || 1;
     const origins = o.dbl ? [{ x: u.x + (12 + PAIR_SPREAD + 18) * d, y: u.y - 28 }, { x: u.x - (22 + PAIR_SPREAD - 16) * d, y: u.y - 28 }] : [{ x: u.x + d * 18, y: u.y - 28 }];
-    const hit = new Set(); Audio_.sfx('beam');
+    const hit = new Set(); Audio_.sfx(o.kind === 'kame' ? 'kame' : 'masenko');
     origins.forEach((og, i) => {
       const dx = pr.x - og.x, dy = (pr.y - 6) - og.y, l = Math.hypot(dx, dy) || 1;
-      this.beams.push({ u, sx: og.x, sy: og.y, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, kind: o.kind, hit, started: false });
+      this.beams.push({ u, tg, sx: og.x, sy: og.y, nx: dx / l, ny: dy / l, len: Math.max(o.len, l + 60), w: o.w * 1.25, dmg: o.dmg, delay: o.delay, t: 0, dur: 0.55, dbl: !!o.dbl, kind: o.kind, hit, started: false });
     });
   }
   updateBeams(dt) {
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i];
       if (b.delay > 0) { b.delay -= dt; if (b.delay > 0) continue; }
-      if (!b.started) { b.started = true; this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: false, kind: b.kind }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
+      if (!b.started) { b.started = true; if (b.tg && b.tg.hp > 0 && !b.tg.leaked) { const q = this.posAt(b.tg.d + this.enemySpeed(b.tg) * 0.1), ddx = q.x - b.sx, ddy = (q.y - 6) - b.sy, ll = Math.hypot(ddx, ddy) || 1; b.nx = ddx / ll; b.ny = ddy / ll; b.len = Math.max(b.len, ll + 60); } this.fx.push({ k: 'beam', x: b.sx, y: b.sy, ang: Math.atan2(b.ny, b.nx), len: b.len, w: b.w, t: 0, d: b.dur, dbl: false, kind: b.kind }); this.shake = Math.max(this.shake, b.dbl ? 0.3 : 0.12); }
       b.t += dt;
       for (const e of this.enemies) {
         if (e.hp <= 0 || b.hit.has(e.id) || e.p > this.ups(b.u)) continue;

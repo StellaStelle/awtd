@@ -61,12 +61,12 @@ const CHARACTERS = {
     ],
     paths: [
       [
-        { name: 'Crosse lourde', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
-        { name: 'Poigne de fer', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
-        { name: 'Balle de flamme bleue', desc: 'Remplace la crosse : une balle en ligne (toute la map) qui inflige la Flamme bleue. Long délai.', cost: 480, mods: { dmg: 1.1 }, unlock: 'bullet' },
-        { name: 'Poudre maudite', desc: '+40% dégâts.', cost: 800, mods: { dmg: 1.4 } },
-        { name: 'Flamme ardente', desc: 'Flamme bleue plus longue et plus puissante, tire plus vite. +30% dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'bullet2' },
-        { name: 'Balle perforante', desc: 'Balle plus large, délai encore réduit. +60% dégâts.', cost: 2000, mods: { dmg: 1.6 }, unlock: 'bullet3' },
+        { name: 'Crosse lourde', desc: '+20% dégâts.', cost: 150, mods: { dmg: 1.2 } },
+        { name: 'Poigne de fer', desc: '+15% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.15, range: 10 } },
+        { name: 'Balle de flamme bleue', desc: 'Remplace la crosse : une balle en ligne (toute la map) qui inflige la Flamme bleue. Long délai.', cost: 480, mods: { dmg: 1.0 }, unlock: 'bullet' },
+        { name: 'Poudre maudite', desc: '+25% dégâts.', cost: 800, mods: { dmg: 1.25 } },
+        { name: 'Flamme ardente', desc: 'Flamme bleue plus longue et plus puissante, tire plus vite. +20% dégâts.', cost: 1300, mods: { dmg: 1.2 }, unlock: 'bullet2' },
+        { name: 'Balle perforante', desc: 'Balle plus large, délai encore réduit. +35% dégâts.', cost: 2000, mods: { dmg: 1.35 }, unlock: 'bullet3' },
       ],
       [
         { name: 'Crosse du maudit', desc: '+30% dégâts de crosse.', cost: 150, mods: { dmg: 1.3 } },
@@ -92,9 +92,9 @@ const CHARACTERS = {
     paths: [
       [
         { name: 'Négociation musclée', desc: '+30% dégâts.', cost: 150, mods: { dmg: 1.3 } },
-        { name: 'Valise blindée', desc: '+25% dégâts, +10 portée.', cost: 280, mods: { dmg: 1.25, range: 10 } },
+        { name: 'Valise blindée', desc: '+25% dégâts, +30 portée.', cost: 280, mods: { dmg: 1.25, range: 30 } },
         { name: 'Cunning Hares', desc: 'Chaque coup rapporte +3 💰. Anby (épée électrique, stun) et Billy (tir en zone toutes les ~20 s) apparaissent à ses côtés.', cost: 480, mods: { dmg: 1.1 }, unlock: 'ally' },
-        { name: 'Gros contrat', desc: '+40% dégâts.', cost: 800, mods: { dmg: 1.4 } },
+        { name: 'Gros contrat', desc: '+40% dégâts, +15 portée.', cost: 800, mods: { dmg: 1.4, range: 15 } },
         { name: 'Prime de risque', desc: '+5 💰 par coup. Anby frappe plus vite, Billy tire toutes les ~17 s. +30% dégâts.', cost: 1300, mods: { dmg: 1.3 }, unlock: 'ally2' },
         { name: 'Monopole', desc: '+8 💰 par coup. Anby encore plus vite, Billy toutes les ~14 s. +50% dégâts.', cost: 2000, mods: { dmg: 1.5 }, unlock: 'ally3' },
       ],
@@ -111,7 +111,7 @@ const CHARACTERS = {
   pink: {
     id: 'pink', name: 'Pink', title: 'L\'idole aux chats et aux bombes', rarity: 'SR', cost: 180, maxPlace: 2,
     portrait: SPRITES.pink.portrait, idle: 'pink',
-    base: { dmg: 14, range: 150, cd: 1.35 },
+    base: { dmg: 21, range: 150, cd: 1.35 },
     pathNames: ['Bombes-pièges', 'Concert'],
     passives: [
       { n: 'Chatons express', d: 'Lance 3 petits chats à la suite, très vite, qui poursuivent un ennemi.', p: 0, lv: 0 },
@@ -179,11 +179,11 @@ const CHARACTERS = {
     paths: [
       [
         { name: 'Négociation musclée', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },
-        { name: 'Valise renforcée', desc: '+25% dégâts, +8 portée.', cost: 100, mods: { dmg: 1.25, range: 8 } },
+        { name: 'Valise renforcée', desc: '+25% dégâts, +25 portée.', cost: 100, mods: { dmg: 1.25, range: 25 } },
         { name: 'Coups rentables', desc: 'Chaque coup de valise rapporte +1 💰.', cost: 180, mods: { dmg: 1.1 }, unlock: 'cash' },
-        { name: 'Gros contrat', desc: '+40% dégâts.', cost: 300, mods: { dmg: 1.4 } },
+        { name: 'Gros contrat', desc: '+40% dégâts, +15 portée.', cost: 300, mods: { dmg: 1.4, range: 15 } },
         { name: 'Pourboires', desc: '+2 💰 par coup, frappe plus vite.', cost: 500, mods: { dmg: 1.2, cd: 0.85 }, unlock: 'cash2' },
-        { name: 'Empire commercial', desc: '+3 💰 par coup. +50% dégâts.', cost: 780, mods: { dmg: 1.5 }, unlock: 'cash3' },
+        { name: 'Empire commercial', desc: '+3 💰 par coup. +50% dégâts, +15 portée.', cost: 780, mods: { dmg: 1.5, range: 15 }, unlock: 'cash3' },
       ],
       [
         { name: 'Calcul froid', desc: '+25% dégâts.', cost: 55, mods: { dmg: 1.25 } },

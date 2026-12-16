@@ -95,7 +95,8 @@ function renderTeam() {
   const sl = $('slots'); sl.innerHTML = '';
   for (let i = 0; i < 5; i++) {
     const s = document.createElement('div'); s.className = 'slot'; const id = d.team[i];
-    if (id) { s.className = ''; s.innerHTML = cardHTML(id); s.firstChild.onclick = () => { d.team.splice(i, 1); Save.save(); renderTeam(); }; }
+    if (id) { s.className = ''; s.innerHTML = cardHTML(id); s.firstChild.onclick = () => { d.team.splice(i, 1); Save.save(); renderTeam(); };
+      const pb = document.createElement('button'); pb.className = 'slotpass'; pb.textContent = '📜'; pb.title = 'Passifs'; pb.onclick = (ev) => { ev.stopPropagation(); showPassives([id]); }; s.firstChild.appendChild(pb); }
     else s.textContent = i + 1;
     const holder = s; holder.ondragover = (e) => { e.preventDefault(); holder.classList.add('drop'); }; holder.ondragleave = () => holder.classList.remove('drop');
     holder.ondrop = (e) => { e.preventDefault(); const nid = e.dataTransfer.getData('text/id'); if (nid) addTeam(nid); };
@@ -187,6 +188,7 @@ function refreshWaveBtn() {
   else if (b.canSkip()) { bt.disabled = false; setT(bt, '⏭ Passer'); }
   else { bt.disabled = true; setT(bt, '⏭ ' + Math.ceil(SKIP_AFTER - b.waveT) + 's'); }
 }
+const TGT_NAMES = { first: 'Premiers', last: 'Derniers', close: 'Plus proches', strong: 'Plus forts', weak: 'Plus faibles', shield: 'Avec shield (blindés)' };
 function renderUnitPanel() {
   const b = battle, u = b.selected; if (!u || !b.units.includes(u)) { $('unitPanel').classList.add('hidden'); return; }
   const c = CHARACTERS[u.id], st = b.stats(u), p = $('unitPanel'); p.classList.remove('hidden');
@@ -202,7 +204,7 @@ function renderUnitPanel() {
     return;
   }
   p.dataset.key = key;
-  let h = `<h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · ${info}</div><div class="paths">`;
+  let h = `<button id="pclose" style="position:absolute;top:6px;right:8px;padding:0 9px;font-size:16px">✖</button><h4>${c.name}</h4><div class="muted">Niveau ${u.lv[0]} | ${u.lv[1]} · ${info}</div><div class="paths">`;
   for (let i = 0; i < 2; i++) {
     const lv = u.lv[i], nxt = c.paths[i][lv], can = b.canUpgrade(u, i);
     h += `<div class="path"><b>${c.pathNames[i]}</b><div class="dots">${Array.from({ length: MAX_LEVEL }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -213,12 +215,15 @@ function renderUnitPanel() {
   h += '</div>';
   if (u.id === 'megumin' && b.has(u, 'explosion')) h += `<button class="abtn" id="abil" ${(u.abCd > 0 || u.exhaust > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>💥 EXPLOSION ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
   if (u.id === 'gohan' && b.has(u, 'kamehameha')) h += `<button class="abtn kame" id="abil" ${(u.abCd > 0 || u.stun > 0 || b.freeze) ? 'disabled' : ''}>🌊 KAMEHAMEHA ${u.abCd > 0 ? '(' + Math.ceil(u.abCd) + 's)' : ''}</button>`;
+  if (!c.farm) h += `<button id="tgt" style="width:100%;margin-top:8px">🎯 Cible : ${TGT_NAMES[u.tgt || 'first']}</button>`;
   if ((c.passives || []).length) h += `<button id="pass" style="width:100%;margin-top:8px">📜 Passifs de ${c.name}</button>`;
   h += `<button class="danger" id="sell" style="width:100%;margin-top:8px">Vendre (+${Math.floor(u.paid * 0.6)} 💰)</button>`;
   p.innerHTML = h;
   p.querySelectorAll('.up').forEach((bt) => (bt.onclick = () => { b.upgrade(u, +bt.dataset.p); }));
   const ab = $('abil'); if (ab) ab.onclick = () => b.ability(u); $('sell').onclick = () => b.sell(u);
   if ($('pass')) $('pass').onclick = () => showPassives([u.id], [u]);
+  $('pclose').onclick = () => { b.selected = null; refreshHud(); };
+  if ($('tgt')) $('tgt').onclick = () => { const k = Object.keys(TGT_NAMES), i = k.indexOf(u.tgt || 'first'); u.tgt = k[(i + 1) % k.length]; $('tgt').textContent = '🎯 Cible : ' + TGT_NAMES[u.tgt]; };
 }
 function endBattle(win) {
   const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
@@ -242,8 +247,8 @@ function endBattle(win) {
 
 /* ---- CINÉMATIQUES ---- */
 function playCinematic(kind, unit, done) {
-  const el = $('cine'); el.classList.remove('hidden'); el.innerHTML = ''; let finished = false, timers = [];
-  const end = () => { if (finished) return; finished = true; timers.forEach(clearTimeout); el.classList.add('hidden'); el.innerHTML = ''; done(); };
+  const el = $('cine'); el.classList.remove('hidden'); el.innerHTML = ''; let finished = false, timers = []; Audio_.duck(true);
+  const end = () => { if (finished) return; finished = true; Audio_.duck(false); timers.forEach(clearTimeout); el.classList.add('hidden'); el.innerHTML = ''; done(); };
   const later = (f, ms) => timers.push(setTimeout(f, ms));
   const intro = (sprite, name, color, jingle) => { el.style.setProperty('--c', color); el.innerHTML = `<div class="bg" style="background:radial-gradient(circle,#2b0f4a,#050010)"></div><div class="rays"></div><img class="csprite" src="${sprite}"><div class="cname">${name}</div><div class="tip">clic : passer</div>`; Audio_.jingle(jingle); };
   el.onclick = () => { if (kind !== 'trunks') end(); };
@@ -252,13 +257,13 @@ function playCinematic(kind, unit, done) {
     const fb = () => { if (finished) return; el.innerHTML = '<div class="kglow" style="background:radial-gradient(circle,#fff,#ff5a1f 40%,transparent 70%)"></div>'; Audio_.sfx('beam'); later(end, 1800); };
     later(() => {
       const v = document.createElement('video'); v.src = 'assets/fx/explosion.mp4'; v.autoplay = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:100%;margin:auto;display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
-      v.volume = Math.min(1, Save.data.opts.sfx * Save.data.opts.master * 1.2); let ok = false; v.onplaying = () => { ok = true; }; v.onended = end; v.onerror = fb;
+      v.volume = Audio_.videoVol(); let ok = false; v.onplaying = () => { ok = true; }; v.onended = end; v.onerror = fb;
       el.innerHTML = '<div class="tip" style="z-index:2">clic : passer</div>'; el.prepend(v); v.play().catch(() => { v.muted = true; v.play().catch(fb); });
       later(() => { if (!ok) fb(); }, 3000);
     }, 1500);
   } else if (kind === 'kame') {
     const fallback = () => { if (finished) return; intro(SPRITES.gohan.kame[3], 'KAMEHAMEHA', '#4fb4ff', 'kame'); later(() => { el.innerHTML = '<div class="kglow"></div>'; Audio_.sfx('beam'); later(end, 1800); }, 1500); };
-    const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Math.min(1, Save.data.opts.sfx * Save.data.opts.master * 1.2);
+    const v = document.createElement('video'); v.src = 'assets/fx/kamehameha.mp4'; v.autoplay = true; v.playsInline = true; v.volume = Audio_.videoVol();
     let ok = false; v.onplaying = () => { ok = true; }; v.onended = end; v.onerror = fallback;
     el.innerHTML = '<div class="tip">clic : passer</div>'; el.prepend(v); v.play().catch(() => { v.muted = true; v.play().catch(fallback); });
     later(() => { if (!ok) fallback(); }, 2500);
@@ -282,8 +287,8 @@ function playCinematic(kind, unit, done) {
 
 /* ---- SHENRON ---- */
 function showShenron(done) {
-  const el = $('shenron'), box = el.querySelector('.sh-box'); el.classList.remove('hidden'); Audio_.jingle('kame'); Audio_.sfx('boom');
-  const finish = (kind, id) => { el.classList.add('hidden'); done(kind, id); toast('Ton vœu est exaucé !'); };
+  const el = $('shenron'), box = el.querySelector('.sh-box'); el.classList.remove('hidden'); Audio_.duck(true); Audio_.jingle('kame'); Audio_.sfx('boom');
+  const finish = (kind, id) => { Audio_.duck(false); el.classList.add('hidden'); done(kind, id); toast('Ton vœu est exaucé !'); };
   const step1 = () => {
     box.innerHTML = `<h2>SHENRON</h2><p>« Je peux exaucer un vœu. Parle ! »</p><div class="sh-btns">
       <button data-w="dmg"><b>⚔️ +${Math.round(WISH_DMG * 100)}% de dégâts</b><small>Permanent, sur toutes les tours (même les futures)</small></button>
@@ -318,7 +323,8 @@ function bind() {
   cv.addEventListener('pointermove', (e) => { if (battle) battle.mouse = pos(e); });
   cv.addEventListener('pointerdown', (e) => { if (!battle) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} battle.mouse = pos(e); });
   cv.addEventListener('pointerup', (e) => {
-    if (!battle || battle.freeze) return; const p = pos(e); battle.mouse = p;
+    if (!battle) return; const p = pos(e); battle.mouse = p;
+    if (battle.freeze) { battle.placing = null; battle.selected = null; refreshHud(); return; } // transformation : on peut quand même fermer les menus
     if (battle.placing) { const u = battle.place(battle.placing, p.x, p.y); if (u) { battle.placing = null; battle.selected = u; refreshHud(); } else toast(!battle.canPlaceMore(battle.placing) ? 'Limite de placements atteinte' : battle.cash < CHARACTERS[battle.placing].cost ? 'Pas assez de 💰' : 'Emplacement invalide'); return; }
     const R = e.pointerType === 'touch' ? 70 : 50;
     const hit = battle.units.filter((u) => Math.hypot(u.x - p.x, u.y - 30 - p.y) < R).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -333,8 +339,16 @@ function bind() {
   $('mc1').src = pick.idle[0];
   $('changeUser').onclick = () => { $('loginName').value = Save.user; $('login').classList.remove('hidden'); $('loginName').focus(); };
   $('loginForm').onsubmit = (e) => { e.preventDefault(); const n = $('loginName').value.trim(); if (!n) return; Save.login(n); $('login').classList.add('hidden'); applyUser(); show('menu'); };
-  $('teamPass').onclick = () => { const o = Object.keys(Save.data.owned); showPassives(o.length ? o : Object.keys(CHARACTERS)); };
+  $('bannerInfo').onclick = showBannerContent;
   $('bCash').onclick = () => { if (battle && Save.isAdmin()) { battle.cash += 1000; refreshHud(); toast('+1000 💰'); } };
+}
+function showBannerContent() {
+  let m = $('passModal'); if (!m) { m = document.createElement('div'); m.id = 'passModal'; document.body.appendChild(m); }
+  const av = bannerAvail(), tot = av.reduce((t, k) => t + RARITY[k].rate, 0);
+  m.innerHTML = '<div class="pbox"><button class="pclose">✖</button><h3>📖 Contenu de la bannière</h3>' + Object.keys(RARITY).filter((k) => BANNER_TEST.pools[k].length).reverse().map((k) => {
+    const pool = BANNER_TEST.pools[k], each = RARITY[k].rate / tot * 100 / pool.length;
+    return `<div class="pchar"><b class="r-${k}">${k} · ${(RARITY[k].rate / tot * 100).toFixed(1)}%</b>` + pool.map((id) => `<div class="pitem"><div><b>${CHARACTERS[id].name}</b> <small>(${each.toFixed(2)}%)</small></div><small>${CHARACTERS[id].title || ''}</small></div>`).join('') + '</div>'; }).join('') + '<p class="muted">Pity : LR garanti au bout de ' + PITY_LR + ' invocations.</p></div>';
+  m.classList.remove('hidden'); m.onclick = (e) => { if (e.target === m || e.target.classList.contains('pclose')) m.classList.add('hidden'); };
 }
 function showPassives(ids, units) {
   let m = $('passModal'); if (!m) { m = document.createElement('div'); m.id = 'passModal'; document.body.appendChild(m); }

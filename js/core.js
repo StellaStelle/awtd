@@ -51,8 +51,10 @@ const Audio_ = {
   },
   applyVolumes() {
     if (!this.ctx) return; const o = Save.data.opts;
-    this.master.gain.value = o.master; this.musicGain.gain.value = o.music * 0.5; this.sfxGain.gain.value = o.sfx;
+    this.master.gain.value = o.master; this.musicGain.gain.value = this.ducked ? 0 : o.music * 0.5; this.sfxGain.gain.value = o.sfx;
   },
+  duck(on) { this.ducked = !!on; this.applyVolumes(); }, // coupe la musique pendant les animations
+  videoVol() { const o = Save.data.opts; return Math.min(1, o.master * o.music * 0.5 * 1.3); },
   tone(freq, dur, type = 'square', vol = 0.15, when = 0, dest = null, slideTo = null) {
     if (!this.ctx) return; const t = this.ctx.currentTime + when;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -77,6 +79,9 @@ const Audio_ = {
       case 'hit': this.tone(220, 0.06, 'sawtooth', 0.06, 0, null, 120); break;
       case 'kiki': this.tone(900, 0.08, 'sine', 0.08, 0, null, 500); break;
       case 'beam': this.tone(300, 0.5, 'sawtooth', 0.12, 0, null, 900); this.noise(0.4, 0.15); break;
+      case 'masenko': this.tone(500, 0.28, 'sine', 0.14, 0, null, 1900); this.tone(1900, 0.35, 'square', 0.07, 0.28, null, 1500); this.tone(950, 0.35, 'sawtooth', 0.08, 0.28, null, 700); this.noise(0.3, 0.12, 0.28, 6000); break;
+      case 'kame': this.tone(110, 0.7, 'sine', 0.2, 0, null, 420); this.tone(220, 0.7, 'triangle', 0.12, 0, null, 880); [0, 0.12, 0.24].forEach((w) => this.tone(660, 0.25, 'sine', 0.05, w)); this.tone(180, 1.0, 'sawtooth', 0.14, 0.7, null, 90); this.tone(90, 1.1, 'square', 0.1, 0.7, null, 60); this.noise(1.0, 0.22, 0.7, 2500); break;
+      case 'bullet': this.noise(0.12, 0.5, 0, 6000); this.tone(1100, 0.22, 'sawtooth', 0.18, 0, null, 55); this.tone(1760, 0.6, 'sine', 0.07, 0.05, null, 1320); this.tone(2349, 0.7, 'sine', 0.05, 0.12, null, 1568); break;
       case 'coin': this.tone(988, 0.07, 'square', 0.08); this.tone(1319, 0.14, 'square', 0.08, 0.07); break;
       case 'water': this.tone(700, 0.25, 'sine', 0.12, 0, null, 1200); break;
       case 'potion': this.tone(500, 0.2, 'triangle', 0.12, 0, null, 200); break;
