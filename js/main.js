@@ -77,11 +77,13 @@ function renderStory() {
       if (l.available) d.onclick = () => showLevelInfo(l); lv.appendChild(d);
     });
     box.appendChild(el);
+    const il = infiniteOf(ch), inf = document.createElement('div'); inf.className = 'chapter panel infinite';
+    inf.innerHTML = `<h3>♾ Mode Infini – Chapitre ${ch.id}<span class="rew">+${INFINITE_GEMS} 💎 toutes les ${INFINITE_GEMS_EVERY} vagues – record : vague ${bestInf(il)}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
+    inf.querySelector('.level').onclick = () => showLevelInfo(il); box.appendChild(inf);
   }
-  const inf = document.createElement('div'); inf.className = 'chapter panel infinite';
-  inf.innerHTML = `<h3>♾ Mode Infini<span class="rew">+${INFINITE_GEMS} 💎 toutes les ${INFINITE_GEMS_EVERY} vagues – record : vague ${Save.data.bestInfinite || 0}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
-  inf.querySelector('.level').onclick = () => showLevelInfo(INFINITE_LEVEL); box.appendChild(inf);
 }
+const bestInf = (lv) => (lv.chId === 1 ? Save.data.bestInfinite : (Save.data.bestInf || {})[lv.chId]) || 0;
+function setBestInf(lv, n) { if (lv.chId === 1) Save.data.bestInfinite = n; else (Save.data.bestInf = Save.data.bestInf || {})[lv.chId] = n; }
 function showLevelInfo(level) {
   let m = $('passModal'); if (!m) { m = document.createElement('div'); m.id = 'passModal'; document.body.appendChild(m); }
   const types = [], seen = new Set(); let maxP = 0;
@@ -245,8 +247,8 @@ function renderUnitPanel() {
 function endBattle(win) {
   const d = Save.data, lv = battle.level, box = $('endBox'); let gems = 0, extra = '';
   if (lv.infinite) {
-    const reached = Math.max(0, battle.wave - (battle.waveActive ? 1 : 0)), rec = reached > (d.bestInfinite || 0); if (rec) d.bestInfinite = reached; Save.save();
-    box.className = 'lose'; box.innerHTML = `<h1>FIN DU RUN</h1><p style="font-size:28px">Vagues terminées : <b>${reached}</b><br>Gemmes gagnées : <b>+${battle.earned} 💎</b><br>${rec ? ' 🏆 Nouveau record !' : ` (record : ${d.bestInfinite})`}</p><button class="big" id="endBack">Retour</button>`;
+    const reached = Math.max(0, battle.wave - (battle.waveActive ? 1 : 0)), rec = reached > bestInf(lv); if (rec) setBestInf(lv, reached); Save.save();
+    box.className = 'lose'; box.innerHTML = `<h1>FIN DU RUN</h1><p style="font-size:28px">Vagues terminées : <b>${reached}</b><br>Gemmes gagnées : <b>+${battle.earned} 💎</b><br>${rec ? ' 🏆 Nouveau record !' : ` (record : ${bestInf(lv)})`}</p><button class="big" id="endBack">Retour</button>`;
     $('endBack').onclick = () => { cancelAnimationFrame(raf); battle = null; show('story'); }; return;
   }
   if (win) {
