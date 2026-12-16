@@ -74,13 +74,30 @@ function renderStory() {
     ch.levels.forEach((l, i) => {
       const d = document.createElement('div'); d.className = 'level' + (l.available ? '' : ' locked');
       d.innerHTML = `<b>${ch.id}-${i + 1}</b><span>${l.name}</span><span class="gem">+${LEVEL_GEMS} 💎</span>${Save.data.cleared[l.id] ? '<span class="ok">✔</span>' : ''}${l.available ? '' : '<span class="muted">Bientôt</span>'}`;
-      if (l.available) d.onclick = () => startLevel(l); lv.appendChild(d);
+      if (l.available) d.onclick = () => showLevelInfo(l); lv.appendChild(d);
     });
     box.appendChild(el);
   }
   const inf = document.createElement('div'); inf.className = 'chapter panel infinite';
   inf.innerHTML = `<h3>♾ Mode Infini<span class="rew">+${INFINITE_GEMS} 💎 toutes les ${INFINITE_GEMS_EVERY} vagues – record : vague ${Save.data.bestInfinite || 0}</span></h3><div class="levels"><div class="level inf"><b>♾</b><span>Survivre le plus longtemps</span></div></div>`;
-  inf.querySelector('.level').onclick = () => startLevel(INFINITE_LEVEL); box.appendChild(inf);
+  inf.querySelector('.level').onclick = () => showLevelInfo(INFINITE_LEVEL); box.appendChild(inf);
+}
+function showLevelInfo(level) {
+  let m = $('passModal'); if (!m) { m = document.createElement('div'); m.id = 'passModal'; document.body.appendChild(m); }
+  const types = [], seen = new Set(); let maxP = 0;
+  if (level.infinite) ['normal', 'haste', 'powerful'].forEach((t) => seen.add(t));
+  else for (const w of level.waves) for (const g of w) { if (g.t !== 'boss') seen.add(g.t); if (g.p) maxP = Math.max(maxP, g.p); }
+  for (const t of ['normal', 'haste', 'powerful']) if (seen.has(t)) types.push(t);
+  const sk = (SPRITES.enemies || {})[level.skin] || {}, T = ENEMY_TYPES;
+  const desc = { normal: 'Ennemi de base.', haste: 'Rapide, fragile.', powerful: 'Résistant : n\'est touché que par les tours assez améliorées (⚡P).' };
+  const en = types.map((t) => `<div class="pitem" style="display:flex;gap:10px;align-items:center">${sk[t] ? `<img src="${sk[t][0]}" alt="" style="height:54px;image-rendering:pixelated">` : ''}<div><b>${T[t].name}</b><br><small>${desc[t]} · ${T[t].hp} PV de base</small></div></div>`).join('');
+  const drops = [];
+  if (level.infinite) drops.push(`<div class="pitem"><b>💎 ${INFINITE_GEMS}</b> <small>toutes les ${INFINITE_GEMS_EVERY} vagues</small></div>`);
+  else { drops.push(`<div class="pitem"><b>💎 ${LEVEL_GEMS}</b> <small>première victoire ${Save.data.cleared[level.id] ? '(déjà récupéré)' : ''}</small></div>`);
+    if (level.drop) drops.push(`<div class="pitem"><img src="${ITEMS[level.drop.item].icon}" alt="" style="height:36px;vertical-align:middle"> <b>${ITEMS[level.drop.item].name}</b> <small>${Math.round(level.drop.chance * 100)}% de chance par victoire</small></div>`); }
+  m.innerHTML = `<div class="pbox"><button class="pclose">✖</button><h3>${level.name}</h3>${level.infinite ? '' : `<p class="muted">${level.waves.length} vagues · un boss t'attend à la fin…</p>`}<div class="pchar"><b>👾 Ennemis</b>${en}</div><div class="pchar"><b>🎁 Récompenses</b>${drops.join('')}</div><button class="big" id="lvGo" style="width:100%;margin-top:12px">⚔ Combattre</button></div>`;
+  m.classList.remove('hidden'); m.onclick = (e) => { if (e.target === m || e.target.classList.contains('pclose')) m.classList.add('hidden'); };
+  $('lvGo').onclick = () => { m.classList.add('hidden'); startLevel(level); };
 }
 function startLevel(level) {
   if (!Save.data.team.length) { toast('Compose une équipe dans « Team » d\'abord !'); return; }
