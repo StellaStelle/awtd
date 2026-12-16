@@ -345,6 +345,7 @@ function mkWaves(n, lvl, bossMul) {
   }
   return out;
 }
+const CH2_PATH = [[-40, 150], [380, 150], [380, 340], [1000, 340], [1000, 540], [250, 540], [250, 650], [1320, 650]];
 const CHAPTERS = [
   {
     id: 1, name: 'Chapitre 1 – Plaines de test', levels: [
@@ -366,6 +367,15 @@ const CHAPTERS = [
       { id: '1-3', name: 'Niveau 3', available: true, startCash: 650, baseHp: 20, hpStep: 0.1, skin: 'ch1b3', bossH: 145, theme: 'zzz', path: CH1_PATH, waves: mkWaves(12, 2, 0.9) },
       { id: '1-4', name: 'Niveau 4', available: true, startCash: 700, baseHp: 20, hpStep: 0.11, skin: 'ch1b4', bossH: 139, theme: 'zzz', path: CH1_PATH, waves: mkWaves(14, 3, 1.1) },
       { id: '1-5', name: 'Niveau 5', available: true, startCash: 750, baseHp: 18, hpStep: 0.12, drop: { item: 'nicole_case', chance: 0.10 }, skin: 'ch1b5', bossH: 123, theme: 'zzz', path: CH1_PATH, waves: mkWaves(16, 4, 1.4) },
+    ],
+  },
+  {
+    id: 2, name: 'Chapitre 2 – Le village caché', levels: [
+      { id: '2-1', name: 'Niveau 1', available: true, startCash: 600, baseHp: 22, hpStep: 0.1, skin: 'ch1', theme: 'leaf', path: CH2_PATH, waves: mkWaves(10, 1, 0.8) }, // ennemis provisoires (en attendant les sprites du chapitre 2)
+      { id: '2-2', name: 'Niveau 2', available: false },
+      { id: '2-3', name: 'Niveau 3', available: false },
+      { id: '2-4', name: 'Niveau 4', available: false },
+      { id: '2-5', name: 'Niveau 5', available: false },
     ],
   },
 ];
