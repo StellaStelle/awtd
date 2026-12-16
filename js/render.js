@@ -24,10 +24,14 @@ Battle.prototype.unitFrame = function (u, tm) {
   if (a) { if (a.n === 'kiki') return frame(S.kiki, a.t, a.d); if (a.n === 'mas' || a.n === 'pairmas') return frame(S.mas, a.t, a.d); if (a.n === 'kame') return frame(S.kame, a.t, a.d); }
   return idle;
 };
-Battle.prototype.drawUnit = function (ctx, u) {
+Battle.prototype.drawUnit = function (ctx, u) { // persos évolués : lueur néon autour du sprite
+  if (!CHARACTERS[u.id].evolved) return this._drawUnit(ctx, u);
+  const tm = performance.now() / 1000, k = 0.5 + 0.5 * Math.sin(tm * 3 + u.uid); ctx.save(); ctx.filter = `drop-shadow(0 0 3px ${k > 0.5 ? '#ff4fc0' : '#4fd8ff'}) drop-shadow(0 0 9px ${k > 0.5 ? '#4fd8ff' : '#ff4fc0'})`; this._drawUnit(ctx, u); ctx.restore();
+};
+Battle.prototype._drawUnit = function (ctx, u) {
   const tm = performance.now() / 1000, sc = SC[CHARACTERS[u.id].idle];
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 2, 26, 8, 0, 0, 7); ctx.fill();
-  if (u.id === 'nicole_ssr') { // aura néon (comme la map) : halo cyan/magenta, anneaux au sol, étincelles montantes
+  if (CHARACTERS[u.id].evolved) { // aura néon (comme la map) : halo cyan/magenta, anneaux au sol, étincelles montantes
     const pu = 0.65 + 0.35 * Math.sin(tm * 3 + u.uid);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(u.x, u.y - 34, 6, u.x, u.y - 34, 74); g.addColorStop(0, `rgba(255,70,190,${0.45 * pu})`); g.addColorStop(0.55, `rgba(70,200,255,${0.24 * pu})`); g.addColorStop(1, 'rgba(70,200,255,0)'); ctx.fillStyle = g; ctx.fillRect(u.x - 80, u.y - 110, 160, 130);
@@ -75,8 +79,7 @@ Battle.prototype.drawUnit = function (ctx, u) {
       }
     }
     if (u.id === 'naruto' && u.kc) { const N = SPRITES.naruto; for (const c of u.kc) spr(ctx, c.anim ? frame(N.throw, c.anim.t, c.anim.d) : N.idle[Math.floor(tm * 4 + c.ox) % 4], u.x + c.ox, u.y, sc, c.face || dir, 0.88); }
-    if (u.id === 'nicole_ssr') { const k = 0.5 + 0.5 * Math.sin(tm * 3 + u.uid); ctx.save(); ctx.filter = `drop-shadow(0 0 3px ${k > 0.5 ? '#ff4fc0' : '#4fd8ff'}) drop-shadow(0 0 9px ${k > 0.5 ? '#4fd8ff' : '#ff4fc0'})`; spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir); ctx.restore(); }
-    else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
+    spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
   }
   if (u.stun > 0 || u.exhaust > 0) { ctx.fillStyle = '#ffe36e'; ctx.font = '700 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫 ' + Math.ceil(u.stun || u.exhaust) + 's', u.x, u.y - 100); }
   if (u.weak > 0) { ctx.fillStyle = '#ff9bd0'; ctx.font = '700 14px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('▼ -40%', u.x, u.y - 100); }
