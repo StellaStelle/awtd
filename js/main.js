@@ -10,7 +10,7 @@ function show(name) {
   checkOrientation();
   if (name === 'story') renderStory(); if (name === 'team') renderTeam(); if (name === 'summon') renderSummon(); if (name === 'options') renderOptions(); if (name === 'evolve') renderEvolve();
 }
-const cardHTML = (id, extra = '') => { const c = CHARACTERS[id], r = RARITY[c.rarity]; return `<div class="card" data-id="${id}" style="--rc:${r.color}" draggable="true"><div class="pic" style="background-image:url('${c.portrait}')"></div><span class="rar">${c.rarity}</span>${extra}<div class="nm">${c.name}</div></div>`; };
+const cardHTML = (id, extra = '') => { const c = CHARACTERS[id], r = RARITY[c.rarity]; return `<div class="card${c.evolved ? ' neon' : ''}" data-id="${id}" style="--rc:${r.color}" draggable="true"><div class="pic" style="background-image:url('${c.portrait}')"></div><span class="rar">${c.rarity}</span>${extra}<div class="nm">${c.name}</div></div>`; };
 
 /* ---- ÉVOLUTION ---- */
 function renderEvolve() {
@@ -108,7 +108,7 @@ function startLevel(level) {
 function renderTeam() {
   const d = Save.data, inv = $('inventory'), ids = Object.keys(d.owned);
   inv.innerHTML = ids.map((id) => cardHTML(id, `<span class="cnt">×${d.owned[id]}</span>`)).join(''); $('invEmpty').classList.toggle('hidden', ids.length > 0);
-  inv.querySelectorAll('.card').forEach((c) => { if (d.team.includes(c.dataset.id)) c.classList.add('inteam'); c.onclick = () => addTeam(c.dataset.id); c.ondragstart = (e) => e.dataTransfer.setData('text/id', c.dataset.id); });
+  inv.querySelectorAll('.card').forEach((c) => { if (d.team.includes(c.dataset.id)) c.classList.add('inteam'); c.onclick = () => addTeam(c.dataset.id); const pb = document.createElement('button'); pb.className = 'slotpass'; pb.textContent = '📜'; pb.title = 'Passifs'; pb.onclick = (ev) => { ev.stopPropagation(); showPassives([c.dataset.id]); }; c.appendChild(pb); c.ondragstart = (e) => e.dataTransfer.setData('text/id', c.dataset.id); });
   const sl = $('slots'); sl.innerHTML = '';
   for (let i = 0; i < 5; i++) {
     const s = document.createElement('div'); s.className = 'slot'; const id = d.team[i];

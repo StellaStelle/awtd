@@ -210,3 +210,8 @@ header h2 { margin:0; font-family:'Bangers'; font-size:40px; letter-spacing:2px;
 @media (max-width:900px) { .evo { grid-template-columns:110px 30px 110px; } .evo > div:last-child { grid-column:1 / -1; } }
 
 .card .slotpass { position:absolute; bottom:28px; right:4px; padding:1px 6px; font-size:14px; border-radius:8px; background:#000a; border:1px solid #fff4; cursor:pointer; z-index:2; }
+
+.card.neon { border-color:#5fe3ff; animation:neonc 2.2s ease-in-out infinite alternate; }
+.card.neon::after { content:''; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 22px #ff4fc0aa, inset 0 0 8px #4fd8ffcc; background:linear-gradient(180deg,#4fd8ff22,transparent 35%,#ff4fc033); }
+.card.neon .pic { filter:saturate(1.15) contrast(1.05); }
+@keyframes neonc { from { box-shadow:0 0 6px #ff4fc0, 0 0 14px #ff4fc088; } to { box-shadow:0 0 8px #4fd8ff, 0 0 20px #4fd8ff88; } }

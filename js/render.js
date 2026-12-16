@@ -75,7 +75,8 @@ Battle.prototype.drawUnit = function (ctx, u) {
       }
     }
     if (u.id === 'naruto' && u.kc) { const N = SPRITES.naruto; for (const c of u.kc) spr(ctx, c.anim ? frame(N.throw, c.anim.t, c.anim.d) : N.idle[Math.floor(tm * 4 + c.ox) % 4], u.x + c.ox, u.y, sc, c.face || dir, 0.88); }
-    spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
+    if (u.id === 'nicole_ssr') { const k = 0.5 + 0.5 * Math.sin(tm * 3 + u.uid); ctx.save(); ctx.filter = `drop-shadow(0 0 3px ${k > 0.5 ? '#ff4fc0' : '#4fd8ff'}) drop-shadow(0 0 9px ${k > 0.5 ? '#4fd8ff' : '#ff4fc0'})`; spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir); ctx.restore(); }
+    else spr(ctx, this.unitFrame(u, tm), u.x, u.y, sc, dir);
   }
   if (u.stun > 0 || u.exhaust > 0) { ctx.fillStyle = '#ffe36e'; ctx.font = '700 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💫 ' + Math.ceil(u.stun || u.exhaust) + 's', u.x, u.y - 100); }
   if (u.weak > 0) { ctx.fillStyle = '#ff9bd0'; ctx.font = '700 14px Rajdhani'; ctx.textAlign = 'center'; ctx.fillText('▼ -40%', u.x, u.y - 100); }
