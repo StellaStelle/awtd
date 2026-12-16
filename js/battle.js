@@ -109,7 +109,7 @@ class Battle {
   }
   /* ---- dégâts ---- */
   damage(e, n, color) {
-    if (e.hp <= 0) return; e.hp -= n; e.hit = 0.1; this.float(e.x + rnd(-8, 8), e.y - 22, Math.round(n), color || '#fff');
+    if (e.hp <= 0) return; e.hp -= n; e.hit = 0.05; this.float(e.x + rnd(-8, 8), e.y - 22, Math.round(n), color || '#fff');
     if (e.hp <= 0) { this.cash += Math.round(ENEMY_TYPES[e.type].reward * (this.level.infinite ? 1 + 0.06 * (this.wave - 1) : 1)); this.fx.push({ k: 'puff', x: e.x, y: e.y, t: 0, d: 0.4, c: ENEMY_TYPES[e.type].color }); this.hooks.change(); }
   }
   burn(e, dps, dur) { e.burn = [{ dps, t: dur, tick: 0 }]; }
