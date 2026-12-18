@@ -47,12 +47,17 @@ const YTMenu = {
     const box = document.createElement('div'); box.id = 'ytMenu'; box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;pointer-events:none'; box.innerHTML = '<div id="ytMenuP"></div>'; document.body.appendChild(box);
     const make = () => { this.p = new YT.Player('ytMenuP', { videoId: this.id, playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: this.id, playsinline: 1, rel: 0 }, events: {
       onReady: () => { this.ready = true; this.vol(); if (this.want) this.play(); },
-      onStateChange: (e) => { if (e.data === 1) { this.playing = true; if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); } if (e.data === 0 && this.want) { this.p.seekTo(0); this.p.playVideo(); } },
-      onError: () => { this.failed = true; this.playing = false; if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); } } }); };
+      onStateChange: (e) => { const s = e.data;
+        if (s === 1) { this.playing = true; this.vol(); } else if (s === 2 || s === -1 || s === 5) this.playing = false; // en pause / pas démarré : ce n'est pas "en train de jouer"
+        if (s === 0 && this.want) { this.p.seekTo(0); this.p.playVideo(); }
+        if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); },
+      onError: (e) => { this.failed = true; this.playing = false; const c = e && e.data; console.warn('[YT] erreur du lecteur, code', c); if (typeof toast === 'function') toast('Musique YouTube indisponible (code ' + c + ') – musique de secours'); if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); } } }); };
     if (window.YT && YT.Player) make(); else { window.onYouTubeIframeAPIReady = make; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { this.failed = true; }; document.head.appendChild(s); }
   },
-  vol() { if (this.ready) { const o = Save.data.opts; this.p.setVolume(Math.round(Math.min(1, o.master * o.music * 1.6) * 100)); } },
-  play(id) { this.want = true; if (id && id !== this.id) { this.id = id; this.playing = false; if (this.ready) { try { this.p.loadPlaylist({ playlist: [id], index: 0 }); this.p.setLoop(true); } catch (e) {} this.vol(); return; } }
+  vol() { if (this.ready) { const o = Save.data.opts, v = Math.round(Math.min(1, o.master * o.music * 1.6) * 100); try { this.p.setVolume(v); if (v > 0 && this.p.isMuted && this.p.isMuted()) this.p.unMute(); } catch (e) {} } }, // unMute : YouTube peut démarrer en muet quand l'autoplay est bloqué
+  muteSynth() { return this.want && !this.failed && (this.playing || Date.now() - (this.reqT || 0) < 4000); }, // le synthé ne se tait que si YouTube joue vraiment (ou vient d'être demandé)
+  play(id) { if (!this.want || (id && id !== this.id)) { this.reqT = Date.now(); setTimeout(() => { if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); }, 4100); } this.want = true;
+    if (id && id !== this.id) { this.id = id; this.playing = false; this.failed = false; if (this.ready) { try { this.p.loadPlaylist({ playlist: [id], index: 0 }); this.p.setLoop(true); } catch (e) {} this.vol(); return; } }
     if (this.ready && !this.failed) { this.vol(); try { this.p.playVideo(); } catch (e) {} } },
   pause() { this.want = false; this.playing = false; if (this.ready) { try { this.p.pauseVideo(); } catch (e) {} } },
   active() { return this.want && this.playing && !this.failed; },
@@ -70,7 +75,7 @@ const Audio_ = {
   },
   applyVolumes() {
     if (!this.ctx) return; const o = Save.data.opts;
-    this.master.gain.value = o.master; this.musicGain.gain.value = (this.ducked || (this.scene === this.ytScene && !YTMenu.failed)) ? 0 : o.music * 0.5; YTMenu.vol(); this.sfxGain.gain.value = o.sfx;
+    this.master.gain.value = o.master; this.musicGain.gain.value = (this.ducked || (this.scene === this.ytScene && YTMenu.muteSynth())) ? 0 : o.music * 0.5; YTMenu.vol(); this.sfxGain.gain.value = o.sfx;
   },
   duck(on) { this.ducked = !!on; this.applyVolumes(); if (YTMenu.ready) { try { on ? YTMenu.p.pauseVideo() : (YTMenu.want && YTMenu.p.playVideo()); } catch (e) {} } }, // coupe la musique pendant les animations
   videoVol() { const o = Save.data.opts; return Math.min(1, o.master * o.music * 0.5 * 1.3); },
