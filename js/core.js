@@ -45,14 +45,15 @@ const YTMenu = {
   init() {
     if (this.started) return; this.started = true;
     const box = document.createElement('div'); box.id = 'ytMenu'; box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;pointer-events:none'; box.innerHTML = '<div id="ytMenuP"></div>'; document.body.appendChild(box);
-    const make = () => { this.cur = this.id; this.p = new YT.Player('ytMenuP', { videoId: this.id, playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: this.id, playsinline: 1, rel: 0 }, events: {
+    const make = () => { this.cur = this.id; this.p = new YT.Player('ytMenuP', { videoId: this.id, playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0 }, events: { // pas de "playlist/loop" : on boucle à la main (état 0) et on charge avec loadVideoById
       onReady: () => { this.ready = true; this.vol();
         // la piste demandée a pu changer pendant le chargement du lecteur (ex. entrée rapide dans un niveau) : on charge la bonne, pas celle de départ
-        if (this.cur !== this.id) { this.cur = this.id; try { this.p.loadPlaylist({ playlist: [this.id], index: 0 }); this.p.setLoop(true); } catch (e) {} this.vol(); return; }
+        if (this.cur !== this.id) { this.load(this.id); return; }
         if (this.want) this.play(); },
       onStateChange: (e) => { const s = e.data;
         if (s === 1) { this.playing = true; this.vol(); } else if (s === 2 || s === -1 || s === 5) this.playing = false; // en pause / pas démarré : ce n'est pas "en train de jouer"
         if (s === 0 && this.want) { this.p.seekTo(0); this.p.playVideo(); }
+        if (s === 1 || s === 3) this.ensure(); // si une autre vidéo que celle voulue joue (ex. celle du menu), on recharge la bonne
         if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); },
       onError: (e) => { this.failed = true; this.playing = false; const c = e && e.data; console.warn('[YT] erreur du lecteur, code', c); if (typeof toast === 'function') toast('Musique YouTube indisponible (code ' + c + ') – musique de secours'); if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); } } }); };
     if (window.YT && YT.Player) make(); else { window.onYouTubeIframeAPIReady = make; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { this.failed = true; }; document.head.appendChild(s); }
@@ -60,8 +61,12 @@ const YTMenu = {
   vol() { if (this.ready) { const o = Save.data.opts, v = Math.round(Math.min(1, o.master * o.music * 1.6) * 100); try { this.p.setVolume(v); if (v > 0 && this.p.isMuted && this.p.isMuted()) this.p.unMute(); } catch (e) {} } }, // unMute : YouTube peut démarrer en muet quand l'autoplay est bloqué
   muteSynth() { return this.want && !this.failed && (this.playing || Date.now() - (this.reqT || 0) < 4000); }, // le synthé ne se tait que si YouTube joue vraiment (ou vient d'être demandé)
   play(id) { if (!this.want || (id && id !== this.id)) { this.reqT = Date.now(); setTimeout(() => { if (typeof Audio_ !== 'undefined') Audio_.applyVolumes(); }, 4100); } this.want = true;
-    if (id && id !== this.id) { this.id = id; this.playing = false; this.failed = false; if (this.ready) { this.cur = id; try { this.p.loadPlaylist({ playlist: [id], index: 0 }); this.p.setLoop(true); } catch (e) {} this.vol(); return; } }
+    if (id && id !== this.id) { this.id = id; this.playing = false; this.failed = false; this.tries = 0; if (this.ready) { this.load(id); return; } }
     if (this.ready && !this.failed) { this.vol(); try { this.p.playVideo(); } catch (e) {} } },
+  load(id) { this.cur = id; this.loadT = Date.now(); try { this.p.loadVideoById({ videoId: id }); } catch (e) {} this.vol(); setTimeout(() => this.ensure(), 1500); setTimeout(() => this.ensure(), 3500); },
+  ensure() { // vérifie que la vidéo réellement chargée est celle demandée ; sinon la recharge (4 essais max)
+    if (!this.ready || this.failed || !this.want || Date.now() - (this.loadT || 0) < 700 || (this.tries || 0) >= 4) return;
+    try { const d = this.p.getVideoData && this.p.getVideoData(), v = d && d.video_id; if (v && v !== this.id) { this.tries = (this.tries || 0) + 1; console.warn('[YT] mauvaise vidéo', v, '→', this.id); this.load(this.id); } } catch (e) {} },
   pause() { this.want = false; this.playing = false; if (this.ready) { try { this.p.pauseVideo(); } catch (e) {} } },
   active() { return this.want && this.playing && !this.failed; },
 };
