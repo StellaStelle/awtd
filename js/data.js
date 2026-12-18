@@ -394,8 +394,9 @@ const INFINITE_LEVEL = {
 const infiniteOf = (ch) => { if (ch.id === 1) return INFINITE_LEVEL; if (!ch._inf) { const l0 = ch.levels[0]; ch._inf = Object.assign({}, INFINITE_LEVEL, { id: 'infinite-' + ch.id, chId: ch.id, name: 'Mode Infini – Chapitre ' + ch.id, skin: l0.skin, theme: l0.theme, path: l0.path, bgm: CH_BGM[ch.id] }); } return ch._inf; };
 /* Musique par chapitre (ids YouTube), utilisée pour le story ET le mode infini du chapitre */
 const CH_BGM = { 1: '1GH_MBfrqcs', 2: 'TyPg7dBUqPE' };
-CHAPTERS.forEach((ch) => ch.levels.forEach((l) => { l.bgm = CH_BGM[ch.id]; }));
-INFINITE_LEVEL.bgm = CH_BGM[1];
+const BASE_HP = 20; // vie de la base (cœurs) : identique dans tous les niveaux, story et infini
+CHAPTERS.forEach((ch) => ch.levels.forEach((l) => { l.bgm = CH_BGM[ch.id]; l.baseHp = BASE_HP; }));
+INFINITE_LEVEL.bgm = CH_BGM[1]; INFINITE_LEVEL.baseHp = BASE_HP;
 const SKIP_AFTER = 30; // secondes avant de pouvoir lancer la vague suivante sans attendre la fin de la vague en cours
 const INFINITE_GEMS_EVERY = 15, INFINITE_GEMS = 100;
 
