@@ -116,25 +116,51 @@ const Audio_ = {
     const s = this.ctx.createBufferSource(); s.buffer = b; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp;
     const g = this.ctx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(this.sfxGain); s.start(t);
   },
+  /* ---- Briques pour des sons de combat plus riches (le tout est synthétisé, aucun fichier) ---- */
+  // bruit filtré dont la fréquence glisse de f0 à f1 (type : lowpass / bandpass / highpass) ; att = montée, wet = envoi vers la réverbération
+  sweep(dur, vol, when, type, f0, f1, q = 0.8, wet = false, att = 0) {
+    if (!this.ctx) return; const t = this.ctx.currentTime + when, n = Math.floor(this.ctx.sampleRate * dur);
+    const b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = this.ctx.createBufferSource(); s.buffer = b; const f = this.ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = this.ctx.createGain(); if (att > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); } else g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.sfxGain); if (wet) g.connect(this.reverbIn()); s.start(t);
+  },
+  // oscillateur avec glissando (f -> to), montée (att), vibrato (vib Hz, vibD profondeur) et désaccord (det, en cents)
+  voice({ f, to, dur, type = 'sine', vol = 0.15, when = 0, att = 0.005, vib = 0, vibD = 0, wet = false, det = 0 }) {
+    if (!this.ctx) return; const t = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur); if (det) o.detune.value = det;
+    if (vib) { const l = this.ctx.createOscillator(), lg = this.ctx.createGain(); l.frequency.value = vib; lg.gain.value = vibD; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.02); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.sfxGain); if (wet) g.connect(this.reverbIn()); o.start(t); o.stop(t + dur + 0.02);
+  },
+  // petite réverbération (écho de salle) générée une fois, pour les gros sons
+  reverbIn() {
+    if (this.rev && this.rev.ctx === this.ctx) return this.rev.inp;
+    const c = this.ctx, len = Math.floor(c.sampleRate * 1.3), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const conv = c.createConvolver(), inp = c.createGain(), wet = c.createGain(); conv.buffer = ir; wet.gain.value = 0.4; inp.connect(conv); conv.connect(wet); wet.connect(this.sfxGain);
+    this.rev = { ctx: c, inp }; return inp;
+  },
   sfx(name) {
     if (!this.ctx) return;
     if (this.playBuf(name)) return; // fichier audio disponible : on le joue à la place du son synthétisé
+    if (name === 'hit' || name === 'kiki' || name === 'stun') { const t = this.ctx.currentTime; if (t - (this.lastSfx[name] || -1) < 0.035) return; this.lastSfx[name] = t; }
     switch (name) {
       case 'click': this.tone(660, 0.06, 'square', 0.08); break;
       case 'place': this.tone(300, 0.1, 'triangle', 0.2); this.tone(450, 0.1, 'triangle', 0.2, 0.08); break;
       case 'upgrade': [523, 659, 784].forEach((f, i) => this.tone(f, 0.12, 'square', 0.1, i * 0.07)); break;
       case 'bless': [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.09, i * 0.08)); this.tone(262, 0.6, 'triangle', 0.07); break;
-      case 'hit': this.tone(220, 0.06, 'sawtooth', 0.06, 0, null, 120); break;
-      case 'kiki': this.tone(900, 0.08, 'sine', 0.08, 0, null, 500); break;
-      case 'beam': this.tone(300, 0.5, 'sawtooth', 0.12, 0, null, 900); this.noise(0.4, 0.15); break;
-      case 'masenko': this.tone(500, 0.28, 'sine', 0.14, 0, null, 1900); this.tone(1900, 0.35, 'square', 0.07, 0.28, null, 1500); this.tone(950, 0.35, 'sawtooth', 0.08, 0.28, null, 700); this.noise(0.3, 0.12, 0.28, 6000); break;
-      case 'kame': this.tone(110, 0.7, 'sine', 0.2, 0, null, 420); this.tone(220, 0.7, 'triangle', 0.12, 0, null, 880); [0, 0.12, 0.24].forEach((w) => this.tone(660, 0.25, 'sine', 0.05, w)); this.tone(180, 1.0, 'sawtooth', 0.14, 0.7, null, 90); this.tone(90, 1.1, 'square', 0.1, 0.7, null, 60); this.noise(1.0, 0.22, 0.7, 2500); break;
-      case 'bullet': this.noise(0.12, 0.5, 0, 6000); this.tone(1100, 0.22, 'sawtooth', 0.18, 0, null, 55); this.tone(1760, 0.6, 'sine', 0.07, 0.05, null, 1320); this.tone(2349, 0.7, 'sine', 0.05, 0.12, null, 1568); break;
+      case 'hit': this.sweep(0.07, 0.22, 0, 'bandpass', 2200, 500, 1.2); this.voice({ f: 190, to: 55, dur: 0.1, vol: 0.3, att: 0.002 }); this.voice({ f: 900, to: 300, dur: 0.04, type: 'square', vol: 0.05, att: 0.001 }); break; // coup sec : impact + corps grave
+      case 'kiki': this.voice({ f: 700, to: 2100, dur: 0.06, vol: 0.09, att: 0.004 }); this.voice({ f: 2100, to: 480, dur: 0.13, vol: 0.09, when: 0.05, att: 0.002 }); this.voice({ f: 1050, to: 240, dur: 0.16, type: 'sawtooth', vol: 0.025, when: 0.04 }); this.sweep(0.1, 0.05, 0.03, 'highpass', 3000, 6000, 0.7); break; // boule d'énergie : « piou » montant puis filant
+      case 'beam': this.voice({ f: 120, to: 640, dur: 0.6, type: 'sawtooth', vol: 0.09, att: 0.15, wet: true }); this.voice({ f: 123, to: 650, dur: 0.6, type: 'sawtooth', vol: 0.07, att: 0.15, det: 14 }); this.voice({ f: 60, to: 200, dur: 0.6, vol: 0.2, att: 0.1 }); this.sweep(0.6, 0.18, 0, 'bandpass', 300, 3500, 0.9, true, 0.12); break; // faisceau : montée d'énergie + souffle large
+      case 'masenko': this.voice({ f: 500, to: 2600, dur: 0.3, vol: 0.12, att: 0.05, vib: 22, vibD: 60 }); this.voice({ f: 1000, to: 5200, dur: 0.3, vol: 0.03, att: 0.08 }); this.voice({ f: 2600, to: 380, dur: 0.38, type: 'sawtooth', vol: 0.1, when: 0.3, att: 0.003, wet: true }); this.voice({ f: 1300, to: 190, dur: 0.38, type: 'square', vol: 0.05, when: 0.3, att: 0.003 }); this.sweep(0.35, 0.2, 0.3, 'highpass', 7000, 1500, 0.7, true); this.voice({ f: 80, to: 40, dur: 0.3, vol: 0.2, when: 0.3 }); break; // charge aiguë qui vibre, puis éclair
+      case 'kame': this.voice({ f: 70, to: 260, dur: 0.9, vol: 0.2, att: 0.3, vib: 9, vibD: 8 }); this.voice({ f: 520, to: 1500, dur: 0.9, type: 'triangle', vol: 0.06, att: 0.4, vib: 14, vibD: 30 }); this.voice({ f: 1040, to: 3000, dur: 0.9, vol: 0.025, att: 0.5 }); this.sweep(0.9, 0.12, 0, 'bandpass', 400, 4000, 1.5, false, 0.4); this.sweep(1.3, 0.36, 0.9, 'lowpass', 6500, 500, 0.7, true, 0.02); this.sweep(1.3, 0.22, 0.9, 'bandpass', 900, 3200, 0.6, false, 0.02); this.voice({ f: 160, to: 70, dur: 1.4, type: 'sawtooth', vol: 0.14, when: 0.9, att: 0.03, wet: true }); this.voice({ f: 55, to: 30, dur: 1.4, vol: 0.34, when: 0.9, att: 0.02 }); break; // Kamehameha : charge qui monte, puis grand rugissement d'énergie
+      case 'bullet': this.sweep(0.18, 0.55, 0, 'lowpass', 9000, 700, 0.6, true); this.voice({ f: 150, to: 35, dur: 0.3, vol: 0.4, att: 0.002 }); this.voice({ f: 2300, dur: 0.9, vol: 0.05, when: 0.03, att: 0.002, wet: true }); this.voice({ f: 3150, dur: 0.7, vol: 0.03, when: 0.03, att: 0.002 }); this.sweep(0.25, 0.12, 0.03, 'bandpass', 1500, 5000, 2); break; // coup de fusil magique : détonation + écho + tintement
       case 'coin': this.tone(988, 0.07, 'square', 0.08); this.tone(1319, 0.14, 'square', 0.08, 0.07); break;
-      case 'water': this.tone(700, 0.25, 'sine', 0.12, 0, null, 1200); break;
-      case 'potion': this.tone(500, 0.2, 'triangle', 0.12, 0, null, 200); break;
-      case 'boom': this.noise(0.9, 0.6, 0, 700); this.tone(70, 0.8, 'sawtooth', 0.4, 0, null, 25); break;
-      case 'stun': this.tone(180, 0.25, 'square', 0.15, 0, null, 90); break;
+      case 'water': this.sweep(0.3, 0.14, 0, 'bandpass', 700, 2600, 0.9, false, 0.05); [0, 0.07, 0.13, 0.2].forEach((w, i) => this.voice({ f: 500 + i * 170, to: 1300 + i * 250, dur: 0.07, vol: 0.07, when: w, att: 0.005 })); break; // éclaboussure : souffle d'eau + bulles
+      case 'potion': this.sweep(0.22, 0.12, 0, 'bandpass', 500, 1800, 1, false, 0.06); [2400, 3150, 4300].forEach((f, i) => this.voice({ f, dur: 0.18 - i * 0.03, vol: 0.05, when: 0.18, att: 0.001 })); break; // fiole lancée : sifflement + tintement de verre
+      case 'boom': this.sweep(1.3, 0.55, 0, 'lowpass', 3200, 140, 0.7, true, 0.004); this.voice({ f: 95, to: 26, dur: 1.1, vol: 0.5, att: 0.006 }); this.voice({ f: 60, to: 30, dur: 1.2, type: 'sawtooth', vol: 0.12, att: 0.01 }); [0.12, 0.25, 0.42, 0.6].forEach((w, i) => this.sweep(0.14, 0.12 - i * 0.02, w, 'bandpass', 1800 - i * 300, 500, 1.2)); break; // explosion : détonation grave + grondement + débris
+      case 'stun': this.voice({ f: 260, to: 110, dur: 0.14, type: 'triangle', vol: 0.25, att: 0.002 }); [1568, 2093, 2637].forEach((f, i) => this.voice({ f, dur: 0.12, vol: 0.05, when: 0.06 + i * 0.05, att: 0.002 })); break; // « bonk » + étoiles
       case 'lose': [400, 330, 260, 200].forEach((f, i) => this.tone(f, 0.25, 'sawtooth', 0.15, i * 0.18)); break;
       case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, 0.2, 'square', 0.12, i * 0.12)); break;
       case 'gacha': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.15, i * 0.09)); break;
