@@ -392,6 +392,7 @@ const INFINITE_LEVEL = {
 
 /* Un mode infini par chapitre (même décor, même chemin et mêmes ennemis que le chapitre) */
 const infiniteOf = (ch) => { if (ch.id === 1) return INFINITE_LEVEL; if (!ch._inf) { const l0 = ch.levels[0]; ch._inf = Object.assign({}, INFINITE_LEVEL, { id: 'infinite-' + ch.id, chId: ch.id, name: 'Mode Infini – Chapitre ' + ch.id, skin: l0.skin, theme: l0.theme, path: l0.path }); } return ch._inf; };
+CHAPTERS[0].levels.forEach((l) => { l.bgm = '1GH_MBfrqcs'; }); INFINITE_LEVEL.bgm = '1GH_MBfrqcs'; // musique du chapitre 1 (story + infini)
 const SKIP_AFTER = 30; // secondes avant de pouvoir lancer la vague suivante sans attendre la fin de la vague en cours
 const INFINITE_GEMS_EVERY = 15, INFINITE_GEMS = 100;
 

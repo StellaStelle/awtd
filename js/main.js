@@ -103,7 +103,7 @@ function showLevelInfo(level) {
 }
 function startLevel(level) {
   if (!Save.data.team.length) { toast('Compose une équipe dans « Team » d\'abord !'); return; }
-  enterFullscreenIfTouch(); show('battle'); Audio_.sfx('click'); initBattle(level);
+  Audio_.bgm = level.bgm || null; enterFullscreenIfTouch(); show('battle'); Audio_.sfx('click'); initBattle(level);
 }
 
 /* ---- TEAM ---- */
