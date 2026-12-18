@@ -79,7 +79,22 @@ const Audio_ = {
     this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.master);
-    this.applyVolumes();
+    this.applyVolumes(); this.loadSfx();
+  },
+  /* Sons en fichiers : assets/sfx/manifest.json liste { "nom": "fichier.mp3" } (ou { "nom": { "file": "...", "gain": 1.5 } }).
+     Un son présent dans le manifest remplace le son synthétisé du même nom ; sans fichier (ou en cas d'erreur) le synthé joue comme avant. */
+  bufs: {}, lastSfx: {},
+  loadSfx() {
+    if (this.sfxLoading) return; this.sfxLoading = true;
+    fetch('assets/sfx/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m) => Promise.all(Object.entries(m).map(([name, v]) => {
+      const file = typeof v === 'string' ? v : v.file, gain = typeof v === 'object' && v.gain ? v.gain : 1;
+      return fetch('assets/sfx/' + file).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).then((b) => { this.bufs[name] = { b, gain }; }).catch(() => {});
+    }))).catch(() => {});
+  },
+  playBuf(name) {
+    const e = this.bufs[name]; if (!e) return false;
+    const t = this.ctx.currentTime; if (t - (this.lastSfx[name] || -1) < 0.04) return true; this.lastSfx[name] = t; // anti-mitraille
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = e.b; g.gain.value = e.gain; s.connect(g); g.connect(this.sfxGain); s.start(); return true;
   },
   applyVolumes() {
     if (!this.ctx) return; const o = Save.data.opts;
@@ -103,6 +118,7 @@ const Audio_ = {
   },
   sfx(name) {
     if (!this.ctx) return;
+    if (this.playBuf(name)) return; // fichier audio disponible : on le joue à la place du son synthétisé
     switch (name) {
       case 'click': this.tone(660, 0.06, 'square', 0.08); break;
       case 'place': this.tone(300, 0.1, 'triangle', 0.2); this.tone(450, 0.1, 'triangle', 0.2, 0.08); break;

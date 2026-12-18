@@ -29,3 +29,13 @@ Jouable sur téléphone (mode **paysage** pour les combats) : touche une carte d
 - Chemin 1 « Motarde » : moto en pixel art, revenu toutes les 10 s. Au niveau max : 50 % de trouver une Dragon Ball à chaque manche ; 7 boules = Shenron (+20 % dégâts permanent, stun des ennemis 20 s, ou +1 placement max pour une tour).
 - Chemin 2 « Capsule Corp » : la Capsule Corp apparaît à côté d'elle (niveau 3), gros revenu à chaque manche.
 - Limite de placements : 2 par personnage LR, 3 pour Bulma (`maxPlace` dans `js/data.js`).
+
+## Effets sonores (fichiers audio)
+Le jeu joue des sons synthétisés par défaut. Un son peut être remplacé par un fichier : mets-le dans `assets/sfx/` et déclare-le dans `assets/sfx/manifest.json` (`"nom": "fichier.mp3"`, ou `"nom": { "file": "fichier.mp3", "gain": 1.5 }` pour régler le volume). Sans fichier, le son synthétisé joue comme avant.
+
+Noms utilisés par le jeu : `click`, `place`, `upgrade`, `coin`, `win`, `lose`, `gacha`, `lr`, `bless`, `hit`, `kiki`, `beam`, `masenko`, `kame`, `bullet`, `water`, `potion`, `boom`, `stun`.
+Déjà en fichier : `click`, `place`, `upgrade`, `coin`, `win`, `lose`, `gacha`, `bless`.
+
+⚠️ N'ajoute que des sons dont tu as le droit de te servir (CC0, libres de droits ou faits par toi) : le dépôt est public.
+
+Crédits sons : [Kenney – Interface Sounds](https://kenney.nl/assets/interface-sounds) (CC0), voir `assets/sfx/LICENSE-Kenney.txt`.
