@@ -353,7 +353,7 @@ function bind() {
   $('bFull').onclick = toggleFullscreen;
   window.addEventListener('resize', () => { fitStage(); checkOrientation(); }); window.addEventListener('orientationchange', () => setTimeout(() => { fitStage(); checkOrientation(); }, 200));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && battle) { battle.placing = null; battle.selected = null; refreshHud(); } if (e.key === ' ' && battle && !battle.waveActive) { e.preventDefault(); battle.startWave(); } });
-  ['pointerdown', 'touchend', 'click'].forEach((ev) => document.body.addEventListener(ev, () => { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { passive: true }));
+  ['pointerdown', 'touchend', 'click'].forEach((ev) => document.body.addEventListener(ev, () => { Audio_.init(); YTMenu.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); Audio_.music(Audio_.want || 'menu'); }, { passive: true }));
   const pool = ['megumin', 'gohan', 'bulma', 'aqua', 'trunks'], pick = SPRITES[pool[Math.floor(Math.random() * pool.length)]];
   $('mc1').src = pick.idle[0];
   $('changeUser').onclick = () => { $('loginName').value = Save.user; $('login').classList.remove('hidden'); $('loginName').focus(); };
