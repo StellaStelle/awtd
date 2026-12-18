@@ -70,7 +70,7 @@ const Audio_ = {
   },
   applyVolumes() {
     if (!this.ctx) return; const o = Save.data.opts;
-    this.master.gain.value = o.master; this.musicGain.gain.value = (this.ducked || (this.scene === this.ytScene && YTMenu.active())) ? 0 : o.music * 0.5; YTMenu.vol(); this.sfxGain.gain.value = o.sfx;
+    this.master.gain.value = o.master; this.musicGain.gain.value = (this.ducked || (this.scene === this.ytScene && !YTMenu.failed)) ? 0 : o.music * 0.5; YTMenu.vol(); this.sfxGain.gain.value = o.sfx;
   },
   duck(on) { this.ducked = !!on; this.applyVolumes(); if (YTMenu.ready) { try { on ? YTMenu.p.pauseVideo() : (YTMenu.want && YTMenu.p.playVideo()); } catch (e) {} } }, // coupe la musique pendant les animations
   videoVol() { const o = Save.data.opts; return Math.min(1, o.master * o.music * 0.5 * 1.3); },
